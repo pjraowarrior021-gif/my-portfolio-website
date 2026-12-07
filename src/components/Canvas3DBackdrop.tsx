@@ -175,6 +175,10 @@ export const Canvas3DBackdrop: React.FC<Canvas3DBackdropProps> = ({
     const clock = new THREE.Clock();
 
     const renderFrame = () => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const elapsed = clock.getElapsedTime();
       if (!prefersReducedMotion) {
         coreMat.uniforms.uTime.value = elapsed;
@@ -193,10 +197,42 @@ export const Canvas3DBackdrop: React.FC<Canvas3DBackdropProps> = ({
       }
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!prefersReducedMotion && rafId === 0) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      setWebglFailed(true);
+    };
+
+    const onContextRestored = () => {
+      setWebglFailed(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
     renderFrame();
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       observer.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       coreGeo.dispose();
