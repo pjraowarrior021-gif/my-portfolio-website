@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Columns2,
   Download,
@@ -15,15 +15,21 @@ import {
   Upload,
 } from 'lucide-react';
 import { DataSheetEditor, type SheetTab } from './components/DataSheetEditor';
-import { DeployModal } from './components/DeployModal';
-import { PasteResumeModal } from './components/PasteResumeModal';
 import { PortfolioPreview } from './components/PortfolioPreview';
 import { QuickStartBar, type QuickStartState } from './components/QuickStartBar';
 import { ACCENT_PRESETS, SAMPLE_PORTFOLIO, emptyPortfolio } from './data/samplePortfolio';
+import { useFocusTrap } from './hooks/useFocusTrap';
 import type { PortfolioData, ThemeId } from './types/portfolio';
 import { generateStandaloneHtml } from './utils/exportHtml';
 import { openPrintableResume } from './utils/exportResumePdf';
 import { buildSvgFaviconDataUrl } from './utils/image';
+
+const DeployModal = lazy(() =>
+  import('./components/DeployModal').then((m) => ({ default: m.DeployModal }))
+);
+const PasteResumeModal = lazy(() =>
+  import('./components/PasteResumeModal').then((m) => ({ default: m.PasteResumeModal }))
+);
 import { getContrastForeground } from './utils/color';
 
 const STORAGE_KEY = 'foliosheet_data_v1';
@@ -79,6 +85,7 @@ export function App() {
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [deployOpen, setDeployOpen] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
+  const [pendingExportAction, setPendingExportAction] = useState<'html' | 'pdf' | 'deploy' | null>(null);
   const [sheetTab, setSheetTab] = useState<SheetTab>('profile');
   const [quickStart, setQuickStart] = useState<QuickStartState>(loadQuickStartState);
   const [undoSnapshot, setUndoSnapshot] = useState<PortfolioData | null>(null);
@@ -88,6 +95,19 @@ export function App() {
   const firstTabRef = useRef<HTMLButtonElement | null>(null);
   const firstThemeBtnRef = useRef<HTMLButtonElement | null>(null);
   const pasteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const deployTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sampleWarnDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap({
+    open: pendingExportAction !== null,
+    containerRef: sampleWarnDialogRef,
+    onClose: () => setPendingExportAction(null),
+  });
+
+  const isSampleData =
+    JSON.stringify({ ...data, theme: SAMPLE_PORTFOLIO.theme, accentColor: SAMPLE_PORTFOLIO.accentColor }) ===
+    JSON.stringify(SAMPLE_PORTFOLIO);
+  const anyStudioModalOpen = deployOpen || pasteModalOpen || pendingExportAction !== null;
   const accentFg = getContrastForeground(data.accentColor || '#D97706');
 
   useEffect(() => {
@@ -138,6 +158,25 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const executeExportAction = (action: 'html' | 'pdf' | 'deploy') => {
+    if (action === 'html') {
+      handleDownloadHtml();
+    } else if (action === 'pdf') {
+      openPrintableResume(data);
+    } else {
+      markQuickStartStep('exportSite');
+      setDeployOpen(true);
+    }
+  };
+
+  const requestExportAction = (action: 'html' | 'pdf' | 'deploy') => {
+    if (isSampleData) {
+      setPendingExportAction(action);
+      return;
+    }
+    executeExportAction(action);
+  };
+
   const handleOpenInNewTab = () => {
     const html = generateStandaloneHtml(data);
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -185,6 +224,7 @@ export function App() {
       >
         Skip to studio
       </a>
+      <div aria-hidden={anyStudioModalOpen || undefined} className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#27272A] bg-[#0B0B0D] px-4 py-2.5">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5">
@@ -361,7 +401,7 @@ export function App() {
 
           <button
             type="button"
-            onClick={() => openPrintableResume(data)}
+            onClick={() => requestExportAction('pdf')}
             className="hidden cursor-pointer items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] sm:inline-flex"
             aria-label="Export PDF Resume"
           >
@@ -381,7 +421,7 @@ export function App() {
 
           <button
             type="button"
-            onClick={handleDownloadHtml}
+            onClick={() => requestExportAction('html')}
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 sm:min-h-[30px]"
             style={{ backgroundColor: data.accentColor || '#D97706', color: accentFg }}
           >
@@ -390,11 +430,9 @@ export function App() {
           </button>
 
           <button
+            ref={deployTriggerRef}
             type="button"
-            onClick={() => {
-              markQuickStartStep('exportSite');
-              setDeployOpen(true);
-            }}
+            onClick={() => requestExportAction('deploy')}
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-semibold text-[#F5F2EB] hover:bg-[#1E1E24] sm:min-h-[30px]"
           >
             <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
@@ -505,36 +543,102 @@ export function App() {
               viewMode === 'split' ? 'hidden md:block md:w-[56%]' : 'w-full'
             } h-full overflow-y-auto bg-[#0B0B0D]`}
           >
+            {data.profile.name === SAMPLE_PORTFOLIO.profile.name && (
+              <div
+                role="note"
+                className="flex items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-[11px] text-amber-200"
+              >
+                <span>
+                  Showing <strong>Sample Demo Data</strong> ({SAMPLE_PORTFOLIO.profile.name}). Replace with your own details in the Data Sheet.
+                </span>
+              </div>
+            )}
             <PortfolioPreview data={data} viewport={previewViewport} />
           </section>
         )}
       </main>
+      </div>
 
-      <DeployModal
-        open={deployOpen}
-        onClose={() => setDeployOpen(false)}
-        onDownloadHtml={handleDownloadHtml}
-      />
+      <Suspense fallback={null}>
+        {deployOpen && (
+          <DeployModal
+            open={deployOpen}
+            triggerRef={deployTriggerRef}
+            onClose={() => setDeployOpen(false)}
+            onDownloadHtml={handleDownloadHtml}
+          />
+        )}
 
-      <PasteResumeModal
-        open={pasteModalOpen}
-        currentData={data}
-        triggerRef={pasteTriggerRef}
-        onClose={() => setPasteModalOpen(false)}
-        onApply={(nextData, firstTab, announcement) => {
-          setData(nextData);
-          markQuickStartStep('editSheet');
-          if (viewMode === 'preview') setViewMode('split');
-          setSheetTab(firstTab);
-          setLiveAnnouncement(announcement);
-          setTimeout(() => {
-            const btn = document.querySelector<HTMLButtonElement>(
-              `[aria-label="Portfolio Data Sheet Editor"] button[data-tab="${firstTab}"]`
-            );
-            btn?.focus();
-          }, 0);
-        }}
-      />
+        {pasteModalOpen && (
+          <PasteResumeModal
+            open={pasteModalOpen}
+            currentData={data}
+            triggerRef={pasteTriggerRef}
+            onClose={() => setPasteModalOpen(false)}
+            onApply={(nextData, firstTab, announcement) => {
+              setData(nextData);
+              markQuickStartStep('editSheet');
+              if (viewMode === 'preview') setViewMode('split');
+              setSheetTab(firstTab);
+              setLiveAnnouncement(announcement);
+              setTimeout(() => {
+                const btn = document.querySelector<HTMLButtonElement>(
+                  `[aria-label="Portfolio Data Sheet Editor"] button[data-tab="${firstTab}"]`
+                );
+                btn?.focus();
+              }, 0);
+            }}
+          />
+        )}
+      </Suspense>
+
+      {pendingExportAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setPendingExportAction(null)}
+        >
+          <div
+            ref={sampleWarnDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sample-export-warn-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-xl border border-[#27272A] bg-[#141417] p-5 text-[#F5F2EB] shadow-2xl"
+          >
+            <h2 id="sample-export-warn-title" className="text-sm font-bold text-[#F5F2EB]">
+              You are exporting the sample demo data
+            </h2>
+            <p className="text-xs leading-relaxed text-[#B5B0A6]">
+              Your portfolio still contains the default sample profile ({SAMPLE_PORTFOLIO.profile.name}). Would you like to edit your own details first or export anyway?
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingExportAction(null);
+                  setSheetTab('profile');
+                  if (viewMode === 'preview') setViewMode('split');
+                  setTimeout(() => firstTabRef.current?.focus(), 0);
+                }}
+                className="min-h-[44px] cursor-pointer rounded-md bg-[#2DD4BF] px-3.5 py-1.5 text-xs font-semibold text-[#04201C] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[34px]"
+              >
+                Edit my info
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const act = pendingExportAction;
+                  setPendingExportAction(null);
+                  executeExportAction(act);
+                }}
+                className="min-h-[44px] cursor-pointer rounded-md border border-[#27272A] bg-[#0B0B0D] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[34px]"
+              >
+                Export anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
