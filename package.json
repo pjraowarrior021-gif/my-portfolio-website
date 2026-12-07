@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "verify:export": "python scripts/verify_export.py"
+    "verify:export": "python scripts/verify_export.py",
+    "backup:serve": "node scripts/backup_server.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
