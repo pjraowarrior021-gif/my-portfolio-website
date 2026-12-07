@@ -260,7 +260,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
           <div className="space-y-5">
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-200">Identity & Hero</h3>
+                <h2 className="text-xs font-semibold text-slate-200">Identity & Hero</h2>
                 <span className="text-[11px] text-slate-500">Live updates preview</span>
               </div>
 
@@ -430,7 +430,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
-              <h3 className="text-xs font-semibold text-slate-200">Social Links</h3>
+              <h2 className="text-xs font-semibold text-slate-200">Social Links</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>GitHub URL</label>
@@ -477,9 +477,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Projects Data Sheet ({data.projects.length})
-                </h3>
+                </h2>
                 <p className="text-[11px] text-slate-500">
                   Edit cells inline like a spreadsheet or import/export CSV.
                 </p>
@@ -688,9 +688,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Experience Table */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Experience Sheet ({data.experience.length})
-                </h3>
+                </h2>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -806,7 +806,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Education Table */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-200">Education ({data.education.length})</h3>
+                <h2 className="text-xs font-semibold text-slate-200">Education ({data.education.length})</h2>
                 <button
                   type="button"
                   onClick={() =>
@@ -889,9 +889,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Skills Sheet */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Skills Matrix ({data.skills.length})
-                </h3>
+                </h2>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -964,9 +964,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Key Stats Sheet */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Highlight Metrics ({data.stats.length})
-                </h3>
+                </h2>
                 <button
                   type="button"
                   onClick={() =>
@@ -1030,9 +1030,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Testimonials */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Testimonials ({data.testimonials.length})
-                </h3>
+                </h2>
                 <button
                   type="button"
                   onClick={() =>
@@ -1105,9 +1105,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             {/* Certifications */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-200">
+                <h2 className="text-xs font-semibold text-slate-200">
                   Certifications & Awards ({data.certifications.length})
-                </h3>
+                </h2>
                 <button
                   type="button"
                   onClick={() =>

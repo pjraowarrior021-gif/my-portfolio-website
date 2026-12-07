@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Award,
@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import type { PortfolioData, ProjectItem } from '../types/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { openPrintableResume } from '../utils/exportResumePdf';
 import { safeAccentColor, safeUrl } from '../utils/sanitize';
 import { getContrastForeground } from '../utils/color';
@@ -54,6 +55,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [skillsMode, setSkillsMode] = useState<'3d' | 'matrix'>('3d');
   const [projectsMode, setProjectsMode] = useState<'grid' | 'deck'>('deck');
+  const projectDialogRef = useRef<HTMLDivElement | null>(null);
   const [formState, setFormState] = useState<{
     name: string;
     email: string;
@@ -61,15 +63,11 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
     status: 'idle' | 'sending' | 'sent' | 'error';
   }>({ name: '', email: '', message: '', status: 'idle' });
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && activeProject) {
-        setActiveProject(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeProject]);
+  useFocusTrap({
+    open: Boolean(activeProject),
+    containerRef: projectDialogRef,
+    onClose: () => setActiveProject(null),
+  });
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -174,6 +172,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
           : 'w-full'
       }`}
     >
+      <div aria-hidden={Boolean(activeProject) || undefined}>
       {/* Solid Editorial Navigation (R-10, R-24) */}
       <nav
         aria-label="Portfolio sections"
@@ -729,17 +728,19 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
           </div>
         </div>
       </footer>
+      </div>
 
-      {/* Case Study Modal (Escape-closable) */}
+      {/* Case Study Modal (Escape-closable + Focus-Trapped) */}
       {activeProject && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${activeProject.title} case study`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           onClick={() => setActiveProject(null)}
         >
           <div
+            ref={projectDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
             className={`max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border p-6 ${palette.card}`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -748,7 +749,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                 <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: accent }}>
                   {activeProject.category || 'Case Study'}
                 </p>
-                <h4 className="font-editorial mt-1 text-2xl font-bold">{activeProject.title}</h4>
+                <h4 id="project-modal-title" className="font-editorial mt-1 text-2xl font-bold">{activeProject.title}</h4>
               </div>
               <button
                 type="button"

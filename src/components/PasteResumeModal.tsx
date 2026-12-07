@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check, ClipboardCopy, FileText, Sparkles, X } from 'lucide-react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import type { PortfolioData } from '../types/portfolio';
 import {
   MAX_RESUME_CHARS,
@@ -52,52 +53,14 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const wasOpenRef = useRef(false);
 
-  useEffect(() => {
-    if (open) {
-      wasOpenRef.current = true;
-      setTimeout(() => textareaRef.current?.focus(), 0);
-    } else if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      triggerRef?.current?.focus();
-    }
-  }, [open, triggerRef]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusables = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
-        ).filter((el) => el.offsetParent !== null);
-
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  useFocusTrap({
+    open,
+    containerRef: dialogRef,
+    onClose,
+    triggerRef,
+    initialFocusRef: textareaRef,
+  });
 
   const counts = useMemo(() => {
     if (!parsed) return null;

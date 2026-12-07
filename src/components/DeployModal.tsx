@@ -1,21 +1,23 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { Cloud, Github, CheckCircle2, X, Download } from 'lucide-react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface DeployModalProps {
   open: boolean;
   onClose: () => void;
   onDownloadHtml: () => void;
+  triggerRef?: React.RefObject<HTMLElement | null>;
 }
 
-export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownloadHtml }) => {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownloadHtml, triggerRef }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap({
+    open,
+    containerRef: dialogRef,
+    onClose,
+    triggerRef,
+  });
 
   if (!open) return null;
 
@@ -25,6 +27,7 @@ export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownl
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="deploy-modal-title"
