@@ -1,5 +1,7 @@
 import type { PortfolioData } from '../types/portfolio';
+import { getContrastForeground } from './color';
 import { buildSvgFaviconDataUrl } from './image';
+import { THEME_TOKENS } from './themeTokens';
 
 function esc(str: string): string {
   return str
@@ -25,8 +27,10 @@ export function generateStandaloneHtml(data: PortfolioData): string {
   const initials = getInitials(name);
   const faviconUrl = buildSvgFaviconDataUrl(name, accent);
   const endpoint = (data.profile.contactFormEndpoint || '').trim();
-  const isSwiss = data.theme === 'swiss';
-  const isTerminal = data.theme === 'terminal';
+  const tokens = THEME_TOKENS[data.theme] ?? THEME_TOKENS.obsidian;
+  const accentFg = getContrastForeground(accent);
+  const isSwiss = tokens.id === 'swiss';
+  const isTerminal = tokens.isMono;
 
   const categories = Array.from(
     new Set(data.projects.map((p) => p.category.trim()).filter(Boolean))
@@ -65,8 +69,8 @@ export function generateStandaloneHtml(data: PortfolioData): string {
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
               <div class="pill-toggle">
-                <button id="btnProjGrid" class="filter-btn active" type="button">Grid</button>
-                <button id="btnProjDeck" class="filter-btn" type="button">3D Deck</button>
+                <button id="btnProjDeck" class="filter-btn active" type="button">3D Stage</button>
+                <button id="btnProjGrid" class="filter-btn" type="button">Grid</button>
               </div>
               ${
                 categories.length > 1
@@ -80,7 +84,7 @@ export function generateStandaloneHtml(data: PortfolioData): string {
               }
             </div>
           </div>
-          <div class="grid-2" id="projectsGrid">
+          <div class="grid-2" id="projectsGrid" style="display:none">
             ${data.projects
               .map((p, idx) => {
                 const tags = p.tech
@@ -121,7 +125,7 @@ export function generateStandaloneHtml(data: PortfolioData): string {
               })
               .join('')}
           </div>
-          <div id="projectsDeckWrap" style="display:none">
+          <div id="projectsDeckWrap">
             <div id="deckStage" class="deck-stage"></div>
             <div class="deck-controls">
               <button id="deckPrev" class="btn-secondary" style="padding:0.45rem 0.85rem" aria-label="Previous project">←</button>
@@ -257,25 +261,28 @@ export function generateStandaloneHtml(data: PortfolioData): string {
   <style>
     :root {
       --accent: ${accent};
-      --bg: #09090b;
-      --surface: #111114;
-      --border: rgba(255, 255, 255, 0.1);
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
-      --subtle: #71717a;
-      --pill-bg: #18181b;
+      --accent-fg: ${accentFg};
+      --bg: ${tokens.bg};
+      --surface: ${tokens.surface};
+      --nav-bg: ${tokens.navBg};
+      --border: ${tokens.border};
+      --text: ${tokens.text};
+      --muted: ${tokens.muted};
+      --subtle: ${tokens.subtle};
+      --pill-bg: ${tokens.pillBg};
       --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-      --font-display: ${isSwiss ? "'Instrument Serif', Georgia, serif" : 'var(--font-sans)'};
+      --font-display: ${isTerminal ? "'JetBrains Mono', ui-monospace, monospace" : "'Instrument Serif', Georgia, 'Times New Roman', serif"};
       --font-mono: ${isTerminal ? "'JetBrains Mono', ui-monospace, monospace" : 'var(--font-sans)'};
     }
     html[data-theme="light"] {
-      --bg: #fafaf8;
-      --surface: #ffffff;
-      --border: #e7e5e4;
-      --text: #111827;
-      --muted: #57534e;
-      --subtle: #78716c;
-      --pill-bg: #f5f5f4;
+      --bg: ${THEME_TOKENS.swiss.bg};
+      --surface: ${THEME_TOKENS.swiss.surface};
+      --nav-bg: ${THEME_TOKENS.swiss.navBg};
+      --border: ${THEME_TOKENS.swiss.border};
+      --text: ${THEME_TOKENS.swiss.text};
+      --muted: ${THEME_TOKENS.swiss.muted};
+      --subtle: ${THEME_TOKENS.swiss.subtle};
+      --pill-bg: ${THEME_TOKENS.swiss.pillBg};
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -291,14 +298,13 @@ export function generateStandaloneHtml(data: PortfolioData): string {
     .nav {
       position: sticky; top: 0; z-index: 30;
       border-bottom: 1px solid var(--border);
-      background: color-mix(in srgb, var(--bg) 85%, transparent);
-      backdrop-filter: blur(12px);
+      background: var(--nav-bg);
     }
     .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.25rem; max-width: 1024px; margin: 0 auto; }
-    .brand { display: flex; align-items: center; gap: 0.65rem; font-weight: 600; font-size: 0.95rem; font-family: var(--font-mono); }
+    .brand { display: flex; align-items: center; gap: 0.65rem; font-weight: 600; font-size: 0.95rem; font-family: ${isTerminal ? 'var(--font-mono)' : 'var(--font-display)'}; }
     .monogram {
       width: 28px; height: 28px; border-radius: 8px;
-      background: var(--accent); color: #fff;
+      background: var(--accent); color: var(--accent-fg);
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 0.75rem; font-weight: 700;
     }
@@ -307,24 +313,26 @@ export function generateStandaloneHtml(data: PortfolioData): string {
     .nav-links a:hover { color: var(--text); }
     .btn-primary {
       display: inline-flex; align-items: center; gap: 0.45rem;
-      background: var(--accent); color: #fff !important;
-      padding: 0.65rem 1.2rem; border-radius: 12px;
+      background: var(--accent); color: var(--accent-fg) !important;
+      padding: 0.65rem 1.2rem; border-radius: 8px;
       font-weight: 600; font-size: 0.875rem;
-      box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--accent) 55%, transparent);
-      transition: transform 0.15s ease;
+      transition: opacity 0.15s ease;
     }
-    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-primary:hover { opacity: 0.9; }
     .btn-secondary {
       display: inline-flex; align-items: center; gap: 0.45rem;
       background: var(--surface); border: 1px solid var(--border);
-      padding: 0.65rem 1rem; border-radius: 12px;
-      font-weight: 500; font-size: 0.875rem;
+      padding: 0.65rem 1rem; border-radius: 8px;
+      font-weight: 600; font-size: 0.875rem; color: var(--text);
     }
-    .hero-stage { position: relative; overflow: hidden; padding: 3.25rem 0 2.5rem; }
-    #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-stage { position: relative; border-bottom: 1px solid var(--border); padding: 3rem 0 2.75rem; }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; }
+    @media (min-width: 1024px) { .hero-grid { grid-template-columns: 7fr 5fr; } }
+    .hero-canvas-box { position: relative; width: 100%; height: 260px; overflow: hidden; }
+    @media (min-width: 640px) { .hero-canvas-box { height: 320px; } }
+    #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
     .hero-content { position: relative; z-index: 2; }
     main { padding: 2rem 0 5rem; }
-    .hero { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 2rem; }
     .hero-copy { max-width: 640px; }
     .badge {
       display: inline-flex; align-items: center; gap: 0.5rem;
@@ -371,7 +379,7 @@ export function generateStandaloneHtml(data: PortfolioData): string {
       padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.78rem; font-weight: 500;
       background: var(--pill-bg); border: 1px solid var(--border); color: var(--muted);
     }
-    .filter-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .filter-btn.active { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -481,9 +489,8 @@ export function generateStandaloneHtml(data: PortfolioData): string {
   </header>
 
   <section id="top" class="hero-stage">
-    <canvas id="heroCanvas" aria-hidden="true"></canvas>
     <div class="container hero-content">
-      <div class="hero">
+      <div class="hero-grid">
         <div class="hero-copy">
           ${
             data.profile.availability
@@ -494,12 +501,13 @@ export function generateStandaloneHtml(data: PortfolioData): string {
           <h1>${esc(headline)}</h1>
           ${data.profile.tagline ? `<p class="muted">${esc(data.profile.tagline)}</p>` : ''}
           <div class="cta-row">
-            ${data.projects.length > 0 ? `<a href="#projects" class="btn-primary">Explore 3D Showcase</a>` : ''}
+            ${data.projects.length > 0 ? `<a href="#projects" class="btn-primary">Explore Selected Work</a>` : ''}
             ${
               data.profile.email
                 ? `<button id="copyEmailBtn" class="btn-secondary" data-email="${esc(data.profile.email)}">Copy Email</button>`
                 : ''
             }
+            <button id="printResumeBtn" type="button" class="btn-secondary">PDF Resume</button>
           </div>
           <div class="social-row">
             ${data.profile.location ? `<span>${esc(data.profile.location)}</span>` : ''}
@@ -509,12 +517,8 @@ export function generateStandaloneHtml(data: PortfolioData): string {
             ${data.socials.website ? `<a href="${esc(data.socials.website)}" target="_blank" rel="noreferrer">Website</a>` : ''}
           </div>
         </div>
-        <div class="avatar-wrap tilt-card">
-          ${
-            data.profile.avatarUrl
-              ? `<img class="avatar-box" src="${esc(data.profile.avatarUrl)}" alt="${esc(name)}" />`
-              : `<div class="avatar-box">${esc(initials)}<span class="subtle" style="font-size:0.62rem;font-family:var(--font-mono)">3D PROFILE</span></div>`
-          }
+        <div class="hero-canvas-box">
+          <canvas id="heroCanvas" aria-hidden="true"></canvas>
         </div>
       </div>
       ${statsHtml}
@@ -560,14 +564,14 @@ export function generateStandaloneHtml(data: PortfolioData): string {
     <a href="#contact">Contact</a>
   </nav>
 
-  <div id="projectModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="projectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
         <div>
           <span id="modalCat" class="pill"></span>
-          <h3 id="modalTitle" style="font-size:1.35rem;margin-top:0.4rem"></h3>
+          <h2 id="modalTitle" style="font-size:1.35rem;margin-top:0.4rem"></h2>
         </div>
-        <button id="modalClose" class="btn-secondary" style="padding:0.3rem 0.65rem">Close</button>
+        <button id="modalClose" type="button" class="btn-secondary" style="padding:0.3rem 0.65rem" aria-label="Close project details">Close</button>
       </div>
       <p id="modalSummary" class="muted" style="margin-top:0.75rem"></p>
       <p id="modalDetails" class="muted"></p>
@@ -619,6 +623,10 @@ export function generateStandaloneHtml(data: PortfolioData): string {
     const savedTheme = localStorage.getItem('folio-theme');
     if (savedTheme === 'light' || savedTheme === 'dark') root.setAttribute('data-theme', savedTheme);
 
+    document.getElementById('printResumeBtn')?.addEventListener('click', () => {
+      window.print();
+    });
+
     document.getElementById('themeToggle')?.addEventListener('click', () => {
       const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
@@ -665,8 +673,8 @@ export function generateStandaloneHtml(data: PortfolioData): string {
           ctx.globalAlpha = 0.1 * t; ctx.beginPath();
           ctx.moveTo(0, horizonY + t * (h - horizonY)); ctx.lineTo(w, horizonY + t * (h - horizonY)); ctx.stroke();
         }
-        const icX = w >= 768 ? w * 0.78 : w * 0.5, icY = w >= 768 ? h * 0.44 : h * 0.25;
-        const icR = Math.min(w, h) * 0.24;
+        const icX = w * 0.5, icY = h * 0.5;
+        const icR = Math.min(w, h) * 0.34;
         const icy = Math.cos(spin + px), isy = Math.sin(spin + px), icx = Math.cos(spin * 0.6 + py), isx = Math.sin(spin * 0.6 + py);
         const icoP = ICO_V.map(([vx,vy,vz]) => {
           const x1 = vx * icy - vz * isy, z1 = vz * icy + vx * isy;
@@ -869,9 +877,25 @@ export function generateStandaloneHtml(data: PortfolioData): string {
     });
 
     const modal = document.getElementById('projectModal');
+    const bgLandmarks = Array.from(document.querySelectorAll('body > header, body > section, body > main, body > nav'));
+    let lastModalTrigger = null;
+    let prevBodyOverflow = '';
+
+    const closeModal = () => {
+      if (!modal || !modal.classList.contains('open')) return;
+      modal.classList.remove('open');
+      document.body.style.overflow = prevBodyOverflow;
+      bgLandmarks.forEach((el) => el.removeAttribute('aria-hidden'));
+      if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+        lastModalTrigger.focus();
+      }
+      lastModalTrigger = null;
+    };
+
     const openModal = (idx) => {
       const p = PROJECTS[idx];
-      if (!p) return;
+      if (!p || !modal) return;
+      lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       document.getElementById('modalCat').textContent = p.category || 'Project';
       document.getElementById('modalTitle').textContent = p.title || '';
       document.getElementById('modalSummary').textContent = p.summary || '';
@@ -884,16 +908,43 @@ export function generateStandaloneHtml(data: PortfolioData): string {
       linksEl.innerHTML =
         (p.liveUrl ? '<a class="btn-primary" target="_blank" rel="noreferrer" href="' + encodeURI(p.liveUrl) + '">Live Demo</a>' : '') +
         (p.repoUrl ? '<a class="btn-secondary" target="_blank" rel="noreferrer" href="' + encodeURI(p.repoUrl) + '">Source Code</a>' : '');
+      prevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      bgLandmarks.forEach((el) => el.setAttribute('aria-hidden', 'true'));
       modal.classList.add('open');
+      setTimeout(() => document.getElementById('modalClose')?.focus(), 0);
     };
 
     document.getElementById('projectsGrid')?.addEventListener('click', (e) => {
       const card = e.target.closest('.project-card');
       if (card) openModal(Number(card.getAttribute('data-idx')));
     });
-    document.getElementById('modalClose')?.addEventListener('click', () => modal.classList.remove('open'));
-    modal?.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.remove('open'); });
+    document.getElementById('projectsGrid')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.project-card');
+      if (card) {
+        e.preventDefault();
+        openModal(Number(card.getAttribute('data-idx')));
+      }
+    });
+    document.getElementById('modalClose')?.addEventListener('click', closeModal);
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (!modal || !modal.classList.contains('open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = Array.from(modal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
   </script>
 </body>
 </html>`;
