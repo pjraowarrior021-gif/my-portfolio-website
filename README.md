@@ -102,3 +102,21 @@ npm run preview
 ## Deployment
 
 The site is live at **https://pjraowarrior021-gif.github.io/my-portfolio-website/**. Pushes to `main` are built and deployed to GitHub Pages by the workflow in `.github/workflows/backup-pages.yml`.
+
+## PR Artifacts
+
+Assessment requires Node.js 22+ and an authenticated GitHub CLI. Edit `pr-notes.md` with the change summary and reviewer focus. Omit `--publish` for the local preview at `out/assessment.md`; append it to publish:
+
+```bash
+node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md
+node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md --publish
+```
+
+Visual Diff builds and compares both PR commits in Chromium. Install Playwright and Chromium once, then omit `--publish` for `out/visual-diff.html` or append it to publish:
+
+```bash
+npm install --prefix . --no-save --package-lock=false playwright@1.60.0
+npx playwright install chromium
+node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER
+node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER --publish
+```
