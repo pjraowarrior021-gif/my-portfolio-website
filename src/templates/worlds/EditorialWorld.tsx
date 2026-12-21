@@ -75,17 +75,19 @@ const EditorialRig: React.FC<TemplateSceneProps> = ({
     } else if (variant === 'folio-prism') {
       m.rotation.y = Math.sin(t * (featureActive ? 1.3 : 0.65)) * 0.35;
       m.rotation.z = Math.cos(t * 0.5) * 0.06;
-    } else if (variant === 'kinetic-poster') {
-      const s = 1 + Math.sin(t * 1.6) * (featureActive ? 0.06 : 0.03);
-      m.scale.set(s, s, 1);
-      m.rotation.y = Math.sin(t * 0.8) * 0.18 + state.pointer.x * 0.25;
+    } else if (variant === 'copperplate-press') {
+      // Engraved plate with gentle raking tilt catching side light
+      const targetY = featureActive ? 0.38 : Math.sin(t * 0.55) * 0.2 + state.pointer.x * 0.24;
+      m.rotation.y = THREE.MathUtils.lerp(m.rotation.y, targetY, delta * 3.2);
+      m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, (featureActive ? -0.1 : 0.03) - state.pointer.y * 0.12, delta * 3.2);
+      m.position.y = Math.sin(t * 0.85) * 0.07;
     }
   });
 
   return (
     <>
       <ambientLight intensity={0.9} />
-      <directionalLight position={[3, 4, 4]} intensity={1.3} color="#ffffff" />
+      <directionalLight position={[variant === 'copperplate-press' && featureActive ? -4.5 : 3, 4, 4]} intensity={1.3} color="#ffffff" />
       <pointLight position={[-3, 1, 3]} intensity={0.8} color={accent} />
 
       {variant === 'broadsheet-ribbons' ? (
@@ -109,8 +111,8 @@ const EditorialRig: React.FC<TemplateSceneProps> = ({
           <meshStandardMaterial
             map={photoTex}
             side={THREE.DoubleSide}
-            roughness={variant === 'folio-prism' ? 0.12 : 0.32}
-            metalness={variant === 'folio-prism' ? 0.22 : 0.05}
+            roughness={variant === 'folio-prism' ? 0.12 : variant === 'copperplate-press' ? 0.24 : 0.32}
+            metalness={variant === 'folio-prism' ? 0.22 : variant === 'copperplate-press' ? 0.38 : 0.05}
           />
         </mesh>
       )}

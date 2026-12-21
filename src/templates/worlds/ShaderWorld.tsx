@@ -107,8 +107,8 @@ const ShaderRig: React.FC<TemplateSceneProps> = ({
           : 0.14 + scrollProgress * 0.08
         : 0.07;
     matUniforms.uSplit.value = variant === 'plasma-caustics' ? (featureActive ? 1.8 : 0.85) : 0.0;
-    matUniforms.uMosaic.value = variant === 'voronoi-mosaic' && featureActive ? 1.0 : 0.0;
-    matUniforms.uSwirl.value = variant === 'particle-galaxy' ? (featureActive ? 1.0 : 0.8) : 0.0;
+    matUniforms.uMosaic.value = variant === 'voronoi-crystal' && featureActive ? 1.0 : 0.0;
+    matUniforms.uSwirl.value = variant === 'attractor-swarm' ? (featureActive ? 1.0 : 0.72) : 0.0;
     matUniforms.uAurora.value = variant === 'aurora-field' ? 1.0 : 0.0;
 
     if (meshRef.current && !reducedMotion) {
