@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Award,
+  CalendarClock,
   Check,
   Copy,
   ExternalLink,
@@ -15,14 +16,21 @@ import {
   Mail,
   MapPin,
   Orbit,
+  Play,
   Send,
   X,
 } from 'lucide-react';
-import type { PortfolioData, ProjectItem } from '../types/portfolio';
+import type { PortfolioData, PortfolioSectionId, ProjectItem } from '../types/portfolio';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useSectionReveal } from '../hooks/useSectionReveal';
+import { useDeviceCapabilities } from '../hooks/useWebGLLifecycle';
+import { CaseStudyView, type CaseStudyTheme } from './CaseStudyView';
+import { EditorialIntroReveal } from './EditorialIntroReveal';
+import { ReelModal } from './ReelModal';
 import { openPrintableResume } from '../utils/exportResumePdf';
-import { safeAccentColor, safeUrl } from '../utils/sanitize';
+import { safeAccentColor, safeImageUrl, safeUrl } from '../utils/sanitize';
 import { getContrastForeground } from '../utils/color';
+import { withViewTransition } from '../utils/viewTransition';
 
 const Canvas3DBackdrop = lazy(() =>
   import('./Canvas3DBackdrop').then((m) => ({ default: m.Canvas3DBackdrop })),
@@ -52,6 +60,9 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [caseStudyProject, setCaseStudyProject] = useState<ProjectItem | null>(null);
+  const [reelOpen, setReelOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [skillsMode, setSkillsMode] = useState<'3d' | 'matrix'>('3d');
   const [projectsMode, setProjectsMode] = useState<'grid' | 'deck'>('deck');
@@ -84,6 +95,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
   const isSwiss = data.theme === 'swiss';
   const isTerminal = data.theme === 'terminal';
+  const isMobile = viewport === 'mobile';
 
   const palette = {
     root: isSwiss
@@ -158,21 +170,88 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
   const accentFg = getContrastForeground(accent);
   const displayName = data.profile.name || 'Your Name';
   const displayRole = data.profile.role || 'Your Role / Discipline';
+  const safeAvatarUrl = safeImageUrl(data.profile.avatarUrl);
+  const safeResumeUrl = safeUrl(data.profile.resumeUrl);
   const safeGithub = safeUrl(data.socials.github);
   const safeLinkedin = safeUrl(data.socials.linkedin);
+  const safeTwitter = safeUrl(data.socials.twitter);
+  const safeDribbble = safeUrl(data.socials.dribbble);
   const safeWebsite = safeUrl(data.socials.website);
   const safeActiveLiveUrl = safeUrl(activeProject?.liveUrl);
   const safeActiveRepoUrl = safeUrl(activeProject?.repoUrl);
+  const safeActiveImageUrl = safeImageUrl(activeProject?.imageUrl);
+  const safeBookingUrl = safeUrl(data.profile.bookingUrl);
+  const rawReelUrl = safeUrl(data.profile.reelUrl);
+  const safeReelUrl = rawReelUrl && /^https?:\/\//i.test(rawReelUrl) ? rawReelUrl : null;
+  const safeReelPosterUrl = safeImageUrl(data.profile.reelPosterUrl);
+  const avatarAlt = data.profile.avatarAlt?.trim() || displayName;
+  const clients = data.clients ?? [];
+  const press = data.press ?? [];
+  const showProof = clients.length > 0 || press.length > 0;
+  const hidden = new Set<PortfolioSectionId>(data.hiddenSections ?? []);
+  const showStats = !hidden.has('stats') && data.stats.length > 0;
+  const showProjects = !hidden.has('projects') && data.projects.length > 0;
+  const showSkills = !hidden.has('skills') && data.skills.length > 0;
+  const showExperience = !hidden.has('experience') && data.experience.length > 0;
+  const showEducation = !hidden.has('education') && data.education.length > 0;
+  const showCertifications = !hidden.has('certifications') && data.certifications.length > 0;
+  const showTestimonials = !hidden.has('testimonials') && data.testimonials.length > 0;
+  const { reducedMotion } = useDeviceCapabilities();
+
+  const themeBg = isSwiss ? '#FAF8F5' : isTerminal ? '#070A0E' : '#0B0B0D';
+  const themeSurface = isSwiss ? '#FFFFFF' : isTerminal ? '#0E131B' : '#141417';
+  const themeText = isSwiss ? '#18181B' : isTerminal ? '#E4E4E7' : '#F5F2EB';
+  const themeMuted = isSwiss ? '#52525B' : isTerminal ? '#A1A1AA' : '#B5B0A6';
+  const themeBorder = isSwiss ? '#E5E0D8' : isTerminal ? '#1F2937' : '#27272A';
+  const caseTheme: CaseStudyTheme = {
+    overlayBg: themeBg,
+    surface: themeSurface,
+    border: themeBorder,
+    text: themeText,
+    muted: themeMuted,
+    accent,
+    accentFg,
+    displayFont: isTerminal ? 'ui-monospace, monospace' : 'Georgia, "Times New Roman", Times, serif',
+    bodyFont: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    monoFont: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  };
+
+  useSectionReveal(
+    rootRef,
+    `${data.theme}|${projectsMode}|${skillsMode}|${selectedCategory}|${filteredProjects.length}`,
+    { enabled: !reducedMotion }
+  );
+
+  const openCaseStudy = (project: ProjectItem) => {
+    withViewTransition(() => {
+      setActiveProject(null);
+      setCaseStudyProject(project);
+    });
+  };
 
   return (
     <div
+      ref={rootRef}
       className={`relative min-h-full transition-colors duration-200 ${palette.root} ${
         viewport === 'mobile'
           ? `mx-auto max-w-[390px] border-x ${palette.divider}`
           : 'w-full'
       }`}
     >
-      <div aria-hidden={Boolean(activeProject) || undefined}>
+      <EditorialIntroReveal
+        triggerKey={data.theme}
+        name={displayName}
+        role={displayRole}
+        bg={isSwiss ? '#FAF8F5' : isTerminal ? '#070A0E' : '#0B0B0D'}
+        text={isSwiss ? '#18181B' : isTerminal ? '#E4E4E7' : '#F5F2EB'}
+        muted={isSwiss ? '#52525B' : isTerminal ? '#A1A1AA' : '#B5B0A6'}
+        accent={accent}
+        border={isSwiss ? '#E5E0D8' : isTerminal ? '#1F2937' : '#27272A'}
+        displayFont={isTerminal ? 'ui-monospace, monospace' : 'Georgia, serif'}
+        monoFont="ui-monospace, monospace"
+        reducedMotion={reducedMotion}
+      />
+      <div aria-hidden={Boolean(activeProject || caseStudyProject) || undefined}>
       {/* Solid Editorial Navigation (R-10, R-24) */}
       <nav
         aria-label="Portfolio sections"
@@ -194,26 +273,33 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
             </span>
           </a>
 
-          <div className={`hidden items-center gap-5 text-xs font-medium sm:flex ${palette.muted}`}>
-            {data.projects.length > 0 && (
-              <a href="#work" className="transition hover:opacity-100">
-                Work
+          {!isMobile && (
+            <div className={`hidden items-center gap-5 text-xs font-medium sm:flex ${palette.muted}`}>
+              {showProjects && (
+                <a href="#work" className="transition hover:opacity-100">
+                  Work
+                </a>
+              )}
+              {(showExperience || showEducation || showCertifications) && (
+                <a href="#experience" className="transition hover:opacity-100">
+                  Experience
+                </a>
+              )}
+              {showSkills && (
+                <a href="#skills" className="transition hover:opacity-100">
+                  Skills
+                </a>
+              )}
+              {showProof && (
+                <a href="#proof" className="transition hover:opacity-100">
+                  Clients
+                </a>
+              )}
+              <a href="#contact" className="transition hover:opacity-100">
+                Contact
               </a>
-            )}
-            {data.experience.length > 0 && (
-              <a href="#experience" className="transition hover:opacity-100">
-                Experience
-              </a>
-            )}
-            {data.skills.length > 0 && (
-              <a href="#skills" className="transition hover:opacity-100">
-                Skills
-              </a>
-            )}
-            <a href="#contact" className="transition hover:opacity-100">
-              Contact
-            </a>
-          </div>
+            </div>
+          )}
         </div>
       </nav>
 
@@ -223,25 +309,37 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
         className={`relative overflow-hidden border-b ${palette.divider}`}
       >
         <div className="relative z-10 mx-auto max-w-5xl px-5 py-12 sm:px-6 sm:py-16">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-            {data.profile.availability && (
-              <p
-                className="mb-4 inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold"
-                style={{
-                  borderColor: `${accent}66`,
-                  color: isSwiss ? '#18181B' : '#F5F2EB',
-                  backgroundColor: isSwiss ? '#FFFFFF' : '#141417',
-                }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: accent }}
-                  aria-hidden="true"
+          <div className={`grid grid-cols-1 items-center ${isMobile ? 'gap-6' : 'gap-8 lg:grid-cols-12'}`}>
+            <div className={isMobile ? '' : 'lg:col-span-7'}>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              {safeAvatarUrl && (
+                <img
+                  src={safeAvatarUrl}
+                  alt={avatarAlt}
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 rounded-full border object-cover"
+                  style={{ borderColor: `${accent}66` }}
                 />
-                {data.profile.availability}
-              </p>
-            )}
+              )}
+              {data.profile.availability && (
+                <p
+                  className="inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold"
+                  style={{
+                    borderColor: `${accent}66`,
+                    color: isSwiss ? '#18181B' : '#F5F2EB',
+                    backgroundColor: isSwiss ? '#FFFFFF' : '#141417',
+                  }}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: accent }}
+                    aria-hidden="true"
+                  />
+                  {data.profile.availability}
+                </p>
+              )}
+            </div>
 
             <p className={`mb-2 text-xs font-semibold uppercase tracking-widest ${palette.muted}`}>
               {displayRole}
@@ -289,6 +387,39 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                 <FileDown className="h-4 w-4" aria-hidden="true" />
                 PDF Resume
               </button>
+              {safeResumeUrl && (
+                <a
+                  href={safeResumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition ${palette.card}`}
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Resume Link
+                </a>
+              )}
+              {safeBookingUrl && (
+                <a
+                  href={safeBookingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition ${palette.card}`}
+                  style={{ borderColor: `${accent}80`, color: accent }}
+                >
+                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                  Book a call
+                </a>
+              )}
+              {safeReelUrl && (
+                <button
+                  type="button"
+                  onClick={() => setReelOpen(true)}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition ${palette.card}`}
+                >
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Watch showreel
+                </button>
+              )}
             </div>
 
             {data.profile.location && (
@@ -299,14 +430,14 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
             )}
             </div>
 
-            <div className="relative h-[260px] w-full sm:h-[320px] lg:col-span-5">
+            <div className={`relative h-[260px] w-full ${isMobile ? '' : 'sm:h-[320px] lg:col-span-5'}`}>
               <Suspense fallback={null}>
                 <Canvas3DBackdrop accentColor={accent} isLight={isSwiss} />
               </Suspense>
             </div>
           </div>
 
-          {data.stats.length > 0 && (
+          {showStats && (
             <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {data.stats.map((st) => (
                 <div
@@ -324,7 +455,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
       {/* About / Bio */}
       {data.profile.bio && (
-        <section className={`border-b ${palette.divider}`}>
+        <section className={`reveal border-b ${palette.divider}`}>
           <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
             <h3 className={`mb-3 text-xs font-bold uppercase tracking-widest ${palette.muted}`}>
               About
@@ -334,9 +465,79 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
         </section>
       )}
 
+      {showProof && (
+        <section id="proof" className={`reveal border-b ${palette.divider}`}>
+          <div className="mx-auto max-w-5xl space-y-8 px-5 py-12 sm:px-6">
+            {clients.length > 0 && (
+              <div>
+                <h3 className={`mb-4 text-xs font-bold uppercase tracking-widest ${palette.muted}`}>
+                  Selected clients & collaborators
+                </h3>
+                <ul className="flex flex-wrap gap-x-8 gap-y-3">
+                  {clients.map((client) => {
+                    const safeClientUrl = safeUrl(client.url);
+                    return (
+                      <li key={client.id} className="text-base font-semibold tracking-tight">
+                        {safeClientUrl ? (
+                          <a
+                            href={safeClientUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 hover:underline"
+                          >
+                            {client.name}
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" style={{ color: accent }} />
+                          </a>
+                        ) : (
+                          client.name
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            {press.length > 0 && (
+              <div>
+                <h3 className={`mb-4 text-xs font-bold uppercase tracking-widest ${palette.muted}`}>
+                  Press & recognition
+                </h3>
+                <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {press.map((item) => {
+                    const safePressUrl = safeUrl(item.url);
+                    return (
+                      <li key={item.id} className={`rounded-xl border p-4 ${palette.card}`}>
+                        <p className={`text-[11px] font-semibold uppercase tracking-wider ${palette.muted}`}>
+                          {item.outlet}
+                          {item.year ? ` · ${item.year}` : ''}
+                        </p>
+                        <p className="mt-1.5 text-sm font-semibold leading-snug">
+                          {safePressUrl ? (
+                            <a
+                              href={safePressUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:underline"
+                            >
+                              {item.title}
+                            </a>
+                          ) : (
+                            item.title
+                          )}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Selected Work (Three.js 3D Stage + Grid) */}
-      {data.projects.length > 0 && (
-        <section id="work" className={`border-b ${palette.divider}`}>
+      {showProjects && (
+        <section id="work" className={`reveal border-b ${palette.divider}`}>
           <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -417,13 +618,26 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                 />
               </Suspense>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {filteredProjects.map((proj) => (
+              <div className={`grid grid-cols-1 gap-4 ${isMobile ? '' : 'md:grid-cols-2'}`}>
+                {filteredProjects.map((proj) => {
+                  const safeProjImg = safeImageUrl(proj.imageUrl);
+                  return (
                   <article
                     key={proj.id}
                     className={`flex flex-col justify-between rounded-xl border p-5 transition ${palette.card}`}
                   >
                     <div>
+                      {safeProjImg && (
+                        <div className="mb-3 overflow-hidden rounded-lg border border-inherit">
+                          <img
+                            src={safeProjImg}
+                            alt={proj.imageAlt?.trim() || proj.title || 'Project preview'}
+                            className="h-40 w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
+                      )}
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className={`text-[11px] font-semibold uppercase tracking-wider ${palette.muted}`}>
                           {proj.category || 'Project'}
@@ -447,6 +661,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveProject(proj)}
+                        aria-label={`Open case study: ${proj.title}`}
                         className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline sm:min-h-[32px]"
                         style={{ color: accent }}
                       >
@@ -455,7 +670,8 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                       </button>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -463,8 +679,8 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
       )}
 
       {/* Skills Constellation (Three.js 3D Sphere + Matrix) */}
-      {data.skills.length > 0 && (
-        <section id="skills" className={`border-b ${palette.divider}`}>
+      {showSkills && (
+        <section id="skills" className={`reveal border-b ${palette.divider}`}>
           <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-editorial text-2xl font-bold tracking-tight">
@@ -513,7 +729,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                 <SkillsSphere3D skills={data.skills} accentColor={accent} isLight={isSwiss} />
               </Suspense>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={`grid grid-cols-1 gap-4 ${isMobile ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
                 {data.skills.map((grp) => (
                   <div key={grp.id} className={`rounded-xl border p-4 ${palette.card}`}>
                     <h4 className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: accent }}>
@@ -528,11 +744,11 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
         </section>
       )}
 
-      {/* Experience & Education */}
-      {(data.experience.length > 0 || data.education.length > 0 || data.certifications.length > 0) && (
-        <section id="experience" className={`border-b ${palette.divider}`}>
+      {/* Experience, Education, Certifications & Testimonials */}
+      {(showExperience || showEducation || showCertifications || showTestimonials) && (
+        <section id="experience" className={`reveal border-b ${palette.divider}`}>
           <div className="mx-auto max-w-5xl space-y-10 px-5 py-12 sm:px-6">
-            {data.experience.length > 0 && (
+            {showExperience && (
               <div>
                 <h3 className="font-editorial mb-6 text-2xl font-bold tracking-tight">
                   Experience
@@ -569,7 +785,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
               </div>
             )}
 
-            {data.education.length > 0 && (
+            {showEducation && (
               <div>
                 <h3 className="mb-4 flex items-center gap-2 font-editorial text-xl font-bold">
                   <GraduationCap className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
@@ -591,20 +807,55 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
               </div>
             )}
 
-            {data.certifications.length > 0 && (
+            {showCertifications && (
               <div>
                 <h3 className="mb-4 flex items-center gap-2 font-editorial text-xl font-bold">
                   <Award className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
                   Certifications
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.certifications.map((cert) => (
-                    <div key={cert.id} className={`rounded-xl border p-4 ${palette.card}`}>
-                      <p className="text-sm font-bold">{cert.name}</p>
-                      <p className={`mt-0.5 text-xs ${palette.muted}`}>
-                        {cert.issuer} ({cert.year})
-                      </p>
-                    </div>
+                  {data.certifications.map((cert) => {
+                    const safeCertUrl = safeUrl(cert.url);
+                    return (
+                      <div key={cert.id} className={`rounded-xl border p-4 ${palette.card}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-bold">{cert.name}</p>
+                          {safeCertUrl && (
+                            <a
+                              href={safeCertUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`View credential for ${cert.name}`}
+                              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline"
+                              style={{ color: accent }}
+                            >
+                              Verify
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
+                        <p className={`mt-0.5 text-xs ${palette.muted}`}>
+                          {cert.issuer} ({cert.year})
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {showTestimonials && (
+              <div>
+                <h3 className="mb-4 font-editorial text-xl font-bold">Testimonials</h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {data.testimonials.map((t) => (
+                    <blockquote key={t.id} className={`rounded-xl border p-5 ${palette.card}`}>
+                      <p className="text-sm italic leading-relaxed">“{t.quote}”</p>
+                      <footer className={`mt-3 text-xs font-semibold ${palette.muted}`}>
+                        — {t.author}
+                        {t.role ? `, ${t.role}` : ''}
+                      </footer>
+                    </blockquote>
                   ))}
                 </div>
               </div>
@@ -615,9 +866,9 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
       {/* Contact Footer & Interactive Form */}
       <footer id="contact" className="mx-auto max-w-5xl px-5 py-12 sm:px-6 space-y-8">
-        <div className={`rounded-2xl border p-6 sm:p-8 ${palette.card}`}>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-            <div className="md:col-span-5 space-y-3">
+        <div className={`reveal rounded-2xl border p-6 sm:p-8 ${palette.card}`}>
+          <div className={`grid grid-cols-1 gap-8 ${isMobile ? '' : 'md:grid-cols-12'}`}>
+            <div className={`space-y-3 ${isMobile ? '' : 'md:col-span-5'}`}>
               <h3 className="font-editorial text-2xl font-bold tracking-tight">Get in Touch</h3>
               <p className={`text-xs leading-relaxed ${palette.muted}`}>
                 Send a message directly or reach out via email and social channels below.
@@ -632,10 +883,22 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                   {copiedEmail ? 'Copied Email' : data.profile.email}
                 </button>
               )}
+              {safeBookingUrl && (
+                <a
+                  href={safeBookingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition hover:opacity-90"
+                  style={{ backgroundColor: accent, color: accentFg }}
+                >
+                  <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Book a call
+                </a>
+              )}
             </div>
 
-            <form onSubmit={handleContactSubmit} className="md:col-span-7 space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <form onSubmit={handleContactSubmit} className={`space-y-3 ${isMobile ? '' : 'md:col-span-7'}`}>
+              <div className={`grid grid-cols-1 gap-3 ${isMobile ? '' : 'sm:grid-cols-2'}`}>
                 <input
                   required
                   aria-label="Your Name"
@@ -725,6 +988,28 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                 <Globe className="h-4 w-4" aria-hidden="true" />
               </a>
             )}
+            {safeTwitter && (
+              <a
+                href={safeTwitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X / Twitter profile"
+                className={`inline-flex min-h-[44px] items-center justify-center rounded-md border px-3 text-xs font-semibold ${palette.card}`}
+              >
+                X
+              </a>
+            )}
+            {safeDribbble && (
+              <a
+                href={safeDribbble}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Dribbble profile"
+                className={`inline-flex min-h-[44px] items-center justify-center rounded-md border px-3 text-xs font-semibold ${palette.card}`}
+              >
+                Dribbble
+              </a>
+            )}
           </div>
         </div>
       </footer>
@@ -761,6 +1046,16 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
               </button>
             </div>
 
+            {safeActiveImageUrl && (
+              <div className="mt-4 overflow-hidden rounded-lg border border-inherit">
+                <img
+                  src={safeActiveImageUrl}
+                  alt={activeProject.imageAlt?.trim() || activeProject.title}
+                  className="max-h-56 w-full object-cover"
+                />
+              </div>
+            )}
+
             <p className={`mt-4 text-sm leading-relaxed ${palette.muted}`}>
               {activeProject.details || activeProject.summary}
             </p>
@@ -772,13 +1067,21 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
             )}
 
             <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openCaseStudy(activeProject)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold transition hover:opacity-90"
+                style={{ backgroundColor: accent, color: accentFg }}
+              >
+                Full case study
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               {safeActiveLiveUrl && (
                 <a
                   href={safeActiveLiveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold"
-                  style={{ backgroundColor: accent, color: accentFg }}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-4 py-2 text-xs font-semibold ${palette.pill}`}
                 >
                   Visit Live
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -798,6 +1101,26 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {reelOpen && safeReelUrl && (
+        <ReelModal
+          src={safeReelUrl}
+          poster={safeReelPosterUrl || undefined}
+          title={`${displayName} — Showreel`}
+          theme={caseTheme}
+          onClose={() => setReelOpen(false)}
+        />
+      )}
+
+      {caseStudyProject && (
+        <CaseStudyView
+          data={data}
+          project={caseStudyProject}
+          theme={caseTheme}
+          onClose={() => withViewTransition(() => setCaseStudyProject(null))}
+          onSelectProject={(project) => withViewTransition(() => setCaseStudyProject(project))}
+        />
       )}
     </div>
   );

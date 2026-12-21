@@ -15,6 +15,11 @@ browser-run/
 screenshots/
 .gemini/
 .agent/
+.agents/
+.tokensave/
+AI Resume Agent/
+ResumeForge/
+crates/*/target/
 .DS_Store
 Thumbs.db
 

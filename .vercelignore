@@ -2,6 +2,10 @@ node_modules
 dist
 AI Resume Agent
 ResumeForge
+.tokensave
+crates/*/target
+.wrangler
+.agents
 .git
 .github
 *.log

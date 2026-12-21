@@ -20,6 +20,8 @@ export const ProjectsDeck3D: React.FC<ProjectsDeck3DProps> = ({
   const bgMountRef = useRef<HTMLDivElement>(null);
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
+  const safeIndexRef = useRef(safeIndex);
+  safeIndexRef.current = safeIndex;
   const activeProject = projects[safeIndex];
 
   useEffect(() => {
@@ -82,19 +84,38 @@ export const ProjectsDeck3D: React.FC<ProjectsDeck3DProps> = ({
     let rafId = 0;
     const clock = new THREE.Clock();
     const render = () => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const t = clock.getElapsedTime();
       if (!prefersReducedMotion) {
-        plane.rotation.z = Math.sin(t * 0.25) * 0.08 + safeIndex * 0.12;
+        plane.rotation.z = Math.sin(t * 0.25) * 0.08 + safeIndexRef.current * 0.12;
       }
       renderer.render(scene, camera);
       if (!prefersReducedMotion) {
         rafId = requestAnimationFrame(render);
       }
     };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!prefersReducedMotion && rafId === 0) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
     render();
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       observer.disconnect();
       planeGeo.dispose();
       planeMat.dispose();
@@ -103,7 +124,7 @@ export const ProjectsDeck3D: React.FC<ProjectsDeck3DProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [accentColor, isLight, safeIndex]);
+  }, [accentColor, isLight]);
 
   if (!activeProject) {
     return null;

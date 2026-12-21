@@ -1,9 +1,37 @@
 export type ThemeId = 'obsidian' | 'swiss' | 'terminal';
 
+export type PortfolioSectionId =
+  | 'stats'
+  | 'projects'
+  | 'skills'
+  | 'experience'
+  | 'education'
+  | 'certifications'
+  | 'testimonials';
+
+export interface SeoSettings {
+  title?: string;
+  description?: string;
+  ogImageUrl?: string;
+  canonicalUrl?: string;
+}
+
 export interface StatItem {
   id: string;
   label: string;
   value: string;
+}
+
+export interface ProjectMetric {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface ProjectGalleryItem {
+  id: string;
+  url: string;
+  alt: string;
 }
 
 export interface ProjectItem {
@@ -17,7 +45,18 @@ export interface ProjectItem {
   liveUrl: string;
   repoUrl: string;
   imageUrl: string;
+  imageAlt?: string;
+  imageSrcSet?: string;
   featured: boolean;
+  slug?: string;
+  challenge?: string;
+  role?: string;
+  process?: string;
+  outcome?: string;
+  metrics?: ProjectMetric[];
+  gallery?: ProjectGalleryItem[];
+  videoUrl?: string;
+  videoPosterUrl?: string;
 }
 
 export interface ExperienceItem {
@@ -58,6 +97,26 @@ export interface CertificationItem {
   url: string;
 }
 
+export interface ClientItem {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface PressItem {
+  id: string;
+  outlet: string;
+  title: string;
+  url: string;
+  year: string;
+}
+
+export interface AnalyticsSettings {
+  provider: 'none' | 'plausible' | 'umami';
+  domain?: string;
+  scriptUrl?: string;
+}
+
 export interface PortfolioData {
   theme: ThemeId;
   accentColor: string;
@@ -69,9 +128,13 @@ export interface PortfolioData {
     location: string;
     availability: string;
     avatarUrl: string;
+    avatarAlt?: string;
     resumeUrl: string;
     email: string;
     contactFormEndpoint?: string;
+    bookingUrl?: string;
+    reelUrl?: string;
+    reelPosterUrl?: string;
     bio: string;
   };
   socials: {
@@ -88,4 +151,9 @@ export interface PortfolioData {
   skills: SkillGroup[];
   testimonials: TestimonialItem[];
   certifications: CertificationItem[];
+  clients?: ClientItem[];
+  press?: PressItem[];
+  analytics?: AnalyticsSettings;
+  hiddenSections?: PortfolioSectionId[];
+  seo?: SeoSettings;
 }

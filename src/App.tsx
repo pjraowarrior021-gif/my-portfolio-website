@@ -1,28 +1,43 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
+  Check,
   Columns2,
+  Command,
+  Compass,
   Download,
   ExternalLink,
   Eye,
   FileDown,
   FileJson,
+  Globe,
   HelpCircle,
+  Layers,
   Monitor,
+  Package,
   Palette,
-  Rocket,
+  Pencil,
+  Plus,
+  Redo2,
+  SlidersHorizontal,
   Smartphone,
   Table2,
+  Trash2,
+  Undo2,
   Upload,
 } from 'lucide-react';
 import { DataSheetEditor, type SheetTab } from './components/DataSheetEditor';
 import { PortfolioPreview } from './components/PortfolioPreview';
 import { QuickStartBar, type QuickStartState } from './components/QuickStartBar';
 import { ACCENT_PRESETS, SAMPLE_PORTFOLIO, emptyPortfolio } from './data/samplePortfolio';
+import { useFavorites } from './hooks/useFavorites';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import type { PortfolioData, ThemeId } from './types/portfolio';
 import { generateStandaloneHtml } from './utils/exportHtml';
+import { downloadBlob, generateSiteBundle } from './utils/exportBundle';
 import { openPrintableResume } from './utils/exportResumePdf';
 import { buildSvgFaviconDataUrl } from './utils/image';
+import type { PaletteCommand } from './components/CommandPalette';
 
 const DeployModal = lazy(() =>
   import('./components/DeployModal').then((m) => ({ default: m.DeployModal }))
@@ -30,10 +45,97 @@ const DeployModal = lazy(() =>
 const PasteResumeModal = lazy(() =>
   import('./components/PasteResumeModal').then((m) => ({ default: m.PasteResumeModal }))
 );
+const TemplateSwitcher = lazy(() =>
+  import('./components/TemplateSwitcher').then((m) => ({ default: m.TemplateSwitcher }))
+);
+const TemplatePortfolioView = lazy(() =>
+  import('./templates/TemplatePortfolioView').then((m) => ({ default: m.TemplatePortfolioView }))
+);
+const GuideModal = lazy(() =>
+  import('./components/GuideModal').then((m) => ({ default: m.GuideModal }))
+);
+const GuidedTour = lazy(() =>
+  import('./components/GuidedTour').then((m) => ({ default: m.GuidedTour }))
+);
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+import { getTemplateBySlug } from './templates/registry';
 import { getContrastForeground } from './utils/color';
+import { computePortfolioReadiness, downloadVCard } from './utils/portfolioAudit';
 
 const STORAGE_KEY = 'foliosheet_data_v1';
+const PROFILES_STORAGE_KEY = 'foliosheet_profiles_v1';
 const QUICKSTART_STORAGE_KEY = 'foliosheet_quickstart_v1';
+const TEMPLATE_STORAGE_KEY = 'foliosheet_template_v1';
+const SPLIT_STORAGE_KEY = 'foliosheet_split_v1';
+const MAX_HISTORY = 40;
+
+function loadInitialSplitRatio(): number {
+  try {
+    const raw = localStorage.getItem(SPLIT_STORAGE_KEY);
+    if (raw) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 28 && n <= 68) return n;
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return 44;
+}
+
+function loadInitialTemplateSlug(): string {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('template');
+    if (fromUrl) return getTemplateBySlug(fromUrl).slug;
+  } catch {
+    // Ignore URL parse error
+  }
+  try {
+    const saved = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+    if (saved) return getTemplateBySlug(saved).slug;
+  } catch {
+    // Ignore storage error
+  }
+  return 'atrium-monolith';
+}
+
+interface LocalProfile {
+  id: string;
+  name: string;
+  data: PortfolioData;
+}
+
+interface ProfilesStore {
+  activeId: string;
+  profiles: LocalProfile[];
+}
+
+function loadInitialProfiles(): ProfilesStore {
+  try {
+    const rawProfiles = localStorage.getItem(PROFILES_STORAGE_KEY);
+    if (rawProfiles) {
+      const parsed = JSON.parse(rawProfiles) as ProfilesStore;
+      if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback to legacy single-profile key
+  }
+  let initialData: PortfolioData = SAMPLE_PORTFOLIO;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) initialData = JSON.parse(saved) as PortfolioData;
+  } catch {
+    // Ignore storage parse errors
+  }
+  return {
+    activeId: 'default',
+    profiles: [{ id: 'default', name: 'Default', data: initialData }],
+  };
+}
 
 const DEFAULT_QUICKSTART: QuickStartState = {
   dismissed: false,
@@ -71,20 +173,105 @@ const THEMES: { id: ThemeId; label: string }[] = [
 ];
 
 export function App() {
-  const [data, setData] = useState<PortfolioData>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as PortfolioData;
-    } catch {
-      // Ignore storage parse errors
-    }
-    return SAMPLE_PORTFOLIO;
+  const [profilesStore, setProfilesStore] = useState<ProfilesStore>(loadInitialProfiles);
+  const activeProfile =
+    profilesStore.profiles.find((p) => p.id === profilesStore.activeId) ?? profilesStore.profiles[0];
+  const data = activeProfile.data;
+
+  const [history, setHistory] = useState<{ past: PortfolioData[]; future: PortfolioData[] }>({
+    past: [],
+    future: [],
   });
 
+  const setData = (next: PortfolioData) => {
+    setHistory((h) => ({
+      past: [...h.past.slice(-(MAX_HISTORY - 1)), data],
+      future: [],
+    }));
+    setProfilesStore((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? { ...p, data: next } : p)),
+    }));
+  };
+
+  const handleUndo = () => {
+    setHistory((h) => {
+      if (h.past.length === 0) return h;
+      const previous = h.past[h.past.length - 1];
+      setProfilesStore((prev) => ({
+        ...prev,
+        profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? { ...p, data: previous } : p)),
+      }));
+      return { past: h.past.slice(0, -1), future: [data, ...h.future.slice(0, MAX_HISTORY - 1)] };
+    });
+  };
+
+  const handleRedo = () => {
+    setHistory((h) => {
+      if (h.future.length === 0) return h;
+      const next = h.future[0];
+      setProfilesStore((prev) => ({
+        ...prev,
+        profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? { ...p, data: next } : p)),
+      }));
+      return { past: [...h.past.slice(-(MAX_HISTORY - 1)), data], future: h.future.slice(1) };
+    });
+  };
+
+  const handleSwitchProfile = (id: string) => {
+    setProfilesStore((prev) => ({ ...prev, activeId: id }));
+    setHistory({ past: [], future: [] });
+  };
+
+  const handleCreateProfile = () => {
+    const newId = `prof-${Date.now().toString(36)}`;
+    const newName = `Profile ${profilesStore.profiles.length + 1}`;
+    const newProfile: LocalProfile = {
+      id: newId,
+      name: newName,
+      data: JSON.parse(JSON.stringify(data)) as PortfolioData,
+    };
+    setProfilesStore((prev) => ({
+      activeId: newId,
+      profiles: [...prev.profiles, newProfile],
+    }));
+    setHistory({ past: [], future: [] });
+    setLiveAnnouncement(`Created and switched to ${newName}`);
+  };
+
+  const handleDeleteProfile = () => {
+    if (profilesStore.profiles.length <= 1) return;
+    const remaining = profilesStore.profiles.filter((p) => p.id !== activeProfile.id);
+    setProfilesStore({ activeId: remaining[0].id, profiles: remaining });
+    setHistory({ past: [], future: [] });
+    setLiveAnnouncement(`Deleted profile ${activeProfile.name}`);
+  };
+
+  const handleRenameProfile = (newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setProfilesStore((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? { ...p, name: trimmed } : p)),
+    }));
+    setLiveAnnouncement(`Renamed profile to ${trimmed}`);
+  };
+
+  const { favorites, toggleFavorite } = useFavorites();
   const [viewMode, setViewMode] = useState<'split' | 'sheet' | 'preview'>('split');
+  const [splitRatio, setSplitRatio] = useState<number>(loadInitialSplitRatio);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [deployOpen, setDeployOpen] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [renamingProfile, setRenamingProfile] = useState(false);
+  const [profileNameDraft, setProfileNameDraft] = useState('');
+  const [activeTemplateSlug, setActiveTemplateSlug] = useState<string>(loadInitialTemplateSlug);
+  const [previewEngine, setPreviewEngine] = useState<'templates' | 'classic'>('templates');
   const [pendingExportAction, setPendingExportAction] = useState<'html' | 'pdf' | 'deploy' | null>(null);
   const [sheetTab, setSheetTab] = useState<SheetTab>('profile');
   const [quickStart, setQuickStart] = useState<QuickStartState>(loadQuickStartState);
@@ -92,10 +279,14 @@ export function App() {
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
 
+  const mainRef = useRef<HTMLElement | null>(null);
   const firstTabRef = useRef<HTMLButtonElement | null>(null);
   const firstThemeBtnRef = useRef<HTMLButtonElement | null>(null);
   const pasteTriggerRef = useRef<HTMLButtonElement | null>(null);
   const deployTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const templateTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const paletteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const guideTriggerRef = useRef<HTMLButtonElement | null>(null);
   const sampleWarnDialogRef = useRef<HTMLDivElement | null>(null);
 
   useFocusTrap({
@@ -107,16 +298,127 @@ export function App() {
   const isSampleData =
     JSON.stringify({ ...data, theme: SAMPLE_PORTFOLIO.theme, accentColor: SAMPLE_PORTFOLIO.accentColor }) ===
     JSON.stringify(SAMPLE_PORTFOLIO);
-  const anyStudioModalOpen = deployOpen || pasteModalOpen || pendingExportAction !== null;
+  const anyStudioModalOpen =
+    deployOpen || pasteModalOpen || switcherOpen || paletteOpen || guideOpen || pendingExportAction !== null;
+  const activeTemplateMeta = getTemplateBySlug(activeTemplateSlug);
+  const readiness = computePortfolioReadiness(data);
+  const tourSteps = [
+    {
+      id: 'templates',
+      title: 'Pick from 32 Photo-Driven 3D Worlds',
+      description: 'Each template animates your portrait with its own camera rig, GLSL shader, lighting, and typography.',
+      actionLabel: 'Open 32 Templates',
+      onAction: () => setSwitcherOpen(true),
+    },
+    {
+      id: 'inline-edit',
+      title: '1-Click Photo & Inline Text Editing',
+      description: 'Click any text directly in the live preview to edit it, or click Add Photo under the 3D stage to animate your image.',
+      actionLabel: 'Focus Preview',
+      onAction: () => {
+        if (viewMode === 'sheet') setViewMode('split');
+        setPreviewEngine('templates');
+      },
+    },
+    {
+      id: 'paste-resume',
+      title: 'Paste Resume / Bio Auto-Fill',
+      description: 'Have an existing CV or LinkedIn bio? Paste it to auto-populate projects, experience, education, and skills locally.',
+      actionLabel: 'Open Paste Resume',
+      onAction: () => setPasteModalOpen(true),
+    },
+    {
+      id: 'responsive',
+      title: 'Check Desktop & Phone Aspect Ratios',
+      description: 'Switch between Desktop and Mobile preview modes to verify your 3D stage and layout fit cleanly on every screen.',
+      actionLabel: previewViewport === 'desktop' ? 'Test Mobile View' : 'Test Desktop View',
+      onAction: () => {
+        if (viewMode === 'sheet') setViewMode('preview');
+        setPreviewViewport((v) => (v === 'desktop' ? 'mobile' : 'desktop'));
+      },
+    },
+    {
+      id: 'readiness',
+      title: `ATS & Portfolio Readiness (${readiness.score}%)`,
+      description: 'Track missing sections, export a printable PDF resume, or download a .vcf digital business card for instant sharing.',
+      actionLabel: 'Open Tools & Score',
+      onAction: () => setToolsOpen(true),
+    },
+    {
+      id: 'deploy',
+      title: 'Export Single-File HTML & Host Free 24/7',
+      description: 'Download a self-contained HTML portfolio with zero backend fees, or follow the 1-click free hosting guide.',
+      actionLabel: 'Open Host Guide',
+      onAction: () => setDeployOpen(true),
+    },
+  ];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TEMPLATE_STORAGE_KEY, activeTemplateSlug);
+      const url = new URL(window.location.href);
+      url.searchParams.set('template', activeTemplateSlug);
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      // Ignore URL or storage errors
+    }
+  }, [activeTemplateSlug]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SPLIT_STORAGE_KEY, String(splitRatio));
+    } catch {
+      // Ignore storage error
+    }
+  }, [splitRatio]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (!isEditing && !anyStudioModalOpen && e.key === '/') {
+        e.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+
+      if (!isEditing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+
+      if (!isEditing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
   const accentFg = getContrastForeground(data.accentColor || '#D97706');
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profilesStore));
     } catch {
       // Ignore storage quota errors
     }
-  }, [data]);
+  }, [data, profilesStore]);
 
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -158,6 +460,12 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadBundle = async () => {
+    markQuickStartStep('exportSite');
+    const bundle = await generateSiteBundle(data);
+    downloadBlob(bundle.blob, bundle.filename);
+  };
+
   const executeExportAction = (action: 'html' | 'pdf' | 'deploy') => {
     if (action === 'html') {
       handleDownloadHtml();
@@ -182,6 +490,7 @@ export function App() {
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
   const handleExportJson = () => {
@@ -216,103 +525,129 @@ export function App() {
     e.target.value = '';
   };
 
+  const paletteCommands = useMemo<PaletteCommand[]>(
+    () => [
+      { id: 'cmd-templates', group: 'Action', label: 'Browse All 32 3D Templates', hint: 'Open template gallery', onRun: () => setSwitcherOpen(true) },
+      { id: 'cmd-paste', group: 'Action', label: 'Import Resume / Bio (PDF or Text)', hint: 'Auto-fill Data Sheet locally', onRun: () => setPasteModalOpen(true) },
+      { id: 'cmd-export-html', group: 'Action', label: 'Export Standalone index.html', hint: 'Zero-backend static site', onRun: () => requestExportAction('html') },
+      { id: 'cmd-export-bundle', group: 'Action', label: 'Export Static Site Bundle (.zip)', hint: 'Case studies, sitemap, robots, OG images, 404', onRun: () => { void handleDownloadBundle(); } },
+      { id: 'cmd-export-pdf', group: 'Action', label: 'Export Printable PDF Resume', hint: 'ATS-friendly layout', onRun: () => requestExportAction('pdf') },
+      { id: 'cmd-export-vcard', group: 'Action', label: 'Save Contact Card (.vcf)', hint: 'Digital vCard 3.0', onRun: () => downloadVCard(data) },
+      { id: 'cmd-export-json', group: 'Action', label: 'Download Data Sheet JSON', onRun: handleExportJson },
+      { id: 'cmd-deploy', group: 'Action', label: 'Deploy Portfolio (Cloudflare / GitHub Pages)', onRun: () => requestExportAction('deploy') },
+      { id: 'cmd-view-split', group: 'Action', label: 'Layout: Split View', onRun: () => setViewMode('split') },
+      { id: 'cmd-view-sheet', group: 'Action', label: 'Layout: Data Sheet Only', onRun: () => setViewMode('sheet') },
+      { id: 'cmd-view-preview', group: 'Action', label: 'Layout: Preview Only', onRun: () => setViewMode('preview') },
+      { id: 'cmd-viewport-toggle', group: 'Action', label: `Switch to ${previewViewport === 'desktop' ? 'Mobile' : 'Desktop'} Preview`, onRun: () => setPreviewViewport((v) => (v === 'desktop' ? 'mobile' : 'desktop')) },
+      { id: 'cmd-undo', group: 'Action', label: 'Undo Last Edit (Ctrl+Z)', onRun: handleUndo },
+      { id: 'cmd-redo', group: 'Action', label: 'Redo Edit (Ctrl+Shift+Z)', onRun: handleRedo },
+      { id: 'cmd-new-profile', group: 'Action', label: 'Duplicate Into New Local Profile', onRun: handleCreateProfile },
+      { id: 'cmd-guide', group: 'Action', label: 'Open Studio User Guide', onRun: () => setGuideOpen(true) },
+      { id: 'cmd-tour', group: 'Action', label: 'Start Interactive Tour', onRun: () => setTourOpen(true) },
+      { id: 'tab-profile', group: 'Tab', label: 'Go to Profile & Socials', onRun: () => { setSheetTab('profile'); if (viewMode === 'preview') setViewMode('split'); } },
+      { id: 'tab-projects', group: 'Tab', label: 'Go to Projects Sheet', onRun: () => { setSheetTab('projects'); if (viewMode === 'preview') setViewMode('split'); } },
+      { id: 'tab-proof', group: 'Tab', label: 'Go to Clients & Press', onRun: () => { setSheetTab('proof'); if (viewMode === 'preview') setViewMode('split'); } },
+      { id: 'tab-experience', group: 'Tab', label: 'Go to Experience & Education', onRun: () => { setSheetTab('experience'); if (viewMode === 'preview') setViewMode('split'); } },
+      { id: 'tab-skills', group: 'Tab', label: 'Go to Skills & Stats', onRun: () => { setSheetTab('skills'); if (viewMode === 'preview') setViewMode('split'); } },
+      { id: 'tab-extras', group: 'Tab', label: 'Go to Sections, SEO & Certs', onRun: () => { setSheetTab('extras'); if (viewMode === 'preview') setViewMode('split'); } },
+      ...THEMES.map((t) => ({
+        id: `theme-${t.id}`,
+        group: 'Theme' as const,
+        label: `Classic Theme: ${t.label}`,
+        onRun: () => {
+          setPreviewEngine('classic');
+          setData({ ...data, theme: t.id });
+          markQuickStartStep('customizeTheme');
+        },
+      })),
+    ],
+    [data, previewViewport, viewMode]
+  );
+
+  const startSplitResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const container = mainRef.current;
+    if (!container) return;
+    const onMove = (ev: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+      setSplitRatio(Math.min(68, Math.max(28, Math.round(pct))));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#0B0B0D] text-[#F5F2EB]">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#0B0D10] text-[#E8EAED]">
       <a
         href="#studio-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#D97706] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#2DD4BF] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#04201C]"
       >
         Skip to studio
       </a>
       <div aria-hidden={anyStudioModalOpen || undefined} className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#27272A] bg-[#0B0B0D] px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2.5">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0B0D10] px-4 py-2">
+        {/* Left: Brand + Active 3D Template + Command Palette */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <div
-              className="font-editorial flex h-8 w-8 items-center justify-center rounded-md border border-[#27272A] text-sm font-bold"
-              style={{ backgroundColor: data.accentColor || '#D97706', color: accentFg }}
+              className="font-editorial flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-xs font-bold"
+              style={{ backgroundColor: data.accentColor || '#2DD4BF', color: accentFg }}
             >
               F
             </div>
-            <div>
-              <h1 className="font-editorial text-sm font-bold tracking-tight text-[#F5F2EB]">
-                FolioForge 3D
-              </h1>
-              <p className="hidden text-[11px] text-[#B5B0A6] sm:block">
-                Three.js WebGL &amp; Editorial Portfolio Studio
-              </p>
-            </div>
+            <h1 className="font-editorial text-sm font-bold tracking-tight text-[#E8EAED]">
+              FolioForge 3D
+            </h1>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Portfolio theme"
-            className="flex items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] p-0.5"
+          <button
+            ref={templateTriggerRef}
+            type="button"
+            onClick={() => setSwitcherOpen(true)}
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#13161C] px-2.5 py-1 text-xs font-medium text-[#E8EAED] hover:border-[#2DD4BF]/50 sm:min-h-[30px]"
+            aria-label="Open 32 3D Templates Switcher"
+            title="Switch 3D Photo Portfolio Template"
           >
-            {THEMES.map((t, idx) => (
-              <button
-                key={t.id}
-                ref={idx === 0 ? firstThemeBtnRef : undefined}
-                type="button"
-                role="tab"
-                aria-selected={data.theme === t.id}
-                onClick={() => {
-                  setData({ ...data, theme: t.id });
-                  markQuickStartStep('customizeTheme');
-                }}
-                className={`min-h-[44px] cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-[30px] ${
-                  data.theme === t.id
-                    ? 'bg-[#27272A] text-[#F5F2EB]'
-                    : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+            <Layers className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+            <span className="max-w-[120px] truncate">{activeTemplateMeta.name}</span>
+          </button>
 
-          <div className="flex items-center gap-1.5 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5">
-            <Palette className="mr-0.5 h-3.5 w-3.5 text-[#B5B0A6]" aria-hidden="true" />
-            {ACCENT_PRESETS.map((preset) => (
-              <button
-                key={preset.hex}
-                type="button"
-                onClick={() => {
-                  setData({ ...data, accentColor: preset.hex });
-                  markQuickStartStep('customizeTheme');
-                }}
-                className={`h-4 w-4 cursor-pointer rounded-full transition-transform ${
-                  data.accentColor === preset.hex
-                    ? 'scale-125 ring-2 ring-[#F5F2EB]'
-                    : 'hover:scale-110'
-                }`}
-                style={{ backgroundColor: preset.hex }}
-                aria-label={`Set accent color to ${preset.name}`}
-              />
-            ))}
-            <input
-              type="color"
-              value={data.accentColor}
-              onChange={(e) => setData({ ...data, accentColor: e.target.value })}
-              className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
-              aria-label="Custom accent color"
-            />
-          </div>
+          <button
+            ref={paletteTriggerRef}
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden min-h-[30px] cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#13161C] px-2.5 py-1 text-xs text-[#9AA3AF] hover:border-[#2DD4BF]/50 hover:text-[#E8EAED] md:inline-flex"
+            aria-label="Open Command Palette (Ctrl+K)"
+            title="Command Palette (Ctrl+K or /)"
+          >
+            <Command className="h-3 w-3" aria-hidden="true" />
+            <span>Commands</span>
+            <kbd className="rounded border border-white/10 bg-[#0B0D10] px-1 font-mono text-[10px]">
+              Ctrl+K
+            </kbd>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Center: Layout & Viewport */}
+        <div className="flex items-center gap-2">
           <div
             role="tablist"
             aria-label="Studio layout mode"
-            className="flex items-center rounded-md border border-[#27272A] bg-[#141417] p-0.5"
+            className="flex items-center rounded-md border border-white/10 bg-[#13161C] p-0.5"
           >
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'sheet'}
               onClick={() => setViewMode('sheet')}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium sm:min-h-[30px] ${
-                viewMode === 'sheet' ? 'bg-[#27272A] text-[#F5F2EB]' : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium sm:min-h-[28px] ${
+                viewMode === 'sheet' ? 'bg-white/10 text-[#E8EAED]' : 'text-[#9AA3AF] hover:text-[#E8EAED]'
               }`}
               aria-label="Data Sheet Only"
             >
@@ -325,7 +660,7 @@ export function App() {
               aria-selected={viewMode === 'split'}
               onClick={() => setViewMode('split')}
               className={`hidden min-h-[28px] cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium md:inline-flex ${
-                viewMode === 'split' ? 'bg-[#27272A] text-[#F5F2EB]' : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
+                viewMode === 'split' ? 'bg-white/10 text-[#E8EAED]' : 'text-[#9AA3AF] hover:text-[#E8EAED]'
               }`}
               aria-label="Split View"
             >
@@ -337,8 +672,8 @@ export function App() {
               role="tab"
               aria-selected={viewMode === 'preview'}
               onClick={() => setViewMode('preview')}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium sm:min-h-[30px] ${
-                viewMode === 'preview' ? 'bg-[#27272A] text-[#F5F2EB]' : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium sm:min-h-[28px] ${
+                viewMode === 'preview' ? 'bg-white/10 text-[#E8EAED]' : 'text-[#9AA3AF] hover:text-[#E8EAED]'
               }`}
               aria-label="Preview Only"
             >
@@ -348,14 +683,14 @@ export function App() {
           </div>
 
           {viewMode !== 'sheet' && (
-            <div className="hidden items-center rounded-md border border-[#27272A] bg-[#141417] p-0.5 sm:flex">
+            <div className="hidden items-center rounded-md border border-white/10 bg-[#13161C] p-0.5 sm:flex">
               <button
                 type="button"
                 onClick={() => setPreviewViewport('desktop')}
                 className={`cursor-pointer rounded p-1.5 ${
                   previewViewport === 'desktop'
-                    ? 'bg-[#27272A] text-[#F5F2EB]'
-                    : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
+                    ? 'bg-white/10 text-[#E8EAED]'
+                    : 'text-[#9AA3AF] hover:text-[#E8EAED]'
                 }`}
                 aria-label="Desktop Preview"
               >
@@ -366,8 +701,8 @@ export function App() {
                 onClick={() => setPreviewViewport('mobile')}
                 className={`cursor-pointer rounded p-1.5 ${
                   previewViewport === 'mobile'
-                    ? 'bg-[#27272A] text-[#F5F2EB]'
-                    : 'text-[#B5B0A6] hover:text-[#F5F2EB]'
+                    ? 'bg-white/10 text-[#E8EAED]'
+                    : 'text-[#9AA3AF] hover:text-[#E8EAED]'
                 }`}
                 aria-label="Mobile Preview"
               >
@@ -375,55 +710,339 @@ export function App() {
               </button>
             </div>
           )}
+        </div>
 
+        {/* Right: Guide + Readiness + Tools Popover + Primary Export Actions */}
+        <div className="flex items-center gap-2">
           <button
+            ref={guideTriggerRef}
             type="button"
-            onClick={handleExportJson}
-            className="hidden cursor-pointer items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] sm:inline-flex"
-            aria-label="Download Data Sheet JSON"
+            onClick={() => setGuideOpen(true)}
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#13161C] px-2.5 py-1 text-xs font-medium text-[#E8EAED] hover:border-white/20 sm:min-h-[30px]"
+            aria-label="Open User Guide"
           >
-            <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-            JSON
-          </button>
-          <label
-            className="hidden cursor-pointer items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] sm:inline-flex"
-            aria-label="Import Data Sheet JSON"
-          >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            Load
-            <input
-              type="file"
-              accept=".json,application/json"
-              className="sr-only"
-              onChange={handleImportJson}
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => requestExportAction('pdf')}
-            className="hidden cursor-pointer items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] sm:inline-flex"
-            aria-label="Export PDF Resume"
-          >
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            PDF
+            <BookOpen className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+            <span className="hidden lg:inline">Guide</span>
           </button>
 
           <button
             type="button"
-            onClick={handleOpenInNewTab}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#1E1E24] sm:min-h-[30px]"
-            aria-label="Open generated portfolio in new tab"
+            onClick={() => setTourOpen(true)}
+            className="hidden min-h-[30px] cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-[#13161C] px-2.5 py-1 text-xs font-medium text-[#E8EAED] hover:border-white/20 lg:inline-flex"
+            aria-label="Start Step-by-Step Tour"
           >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden md:inline">Open Site</span>
+            <Compass className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+            <span>Tour</span>
           </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setToolsOpen((v) => !v)}
+              aria-expanded={toolsOpen}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#13161C] px-2.5 py-1 text-xs font-medium text-[#E8EAED] hover:border-white/20 sm:min-h-[30px]"
+              aria-label="Studio Tools & Theme Settings"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Tools</span>
+              <span className="rounded bg-[#2DD4BF]/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#2DD4BF]">
+                {readiness.score}%
+              </span>
+            </button>
+
+            {toolsOpen && (
+              <div className="absolute right-0 top-full z-40 mt-2 w-72 space-y-3 rounded-xl border border-[#27272A] bg-[#13161C] p-3.5 text-xs shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#F5F2EB]">Studio Tools & Theme</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handleUndo}
+                      disabled={history.past.length === 0}
+                      aria-label="Undo"
+                      title="Undo"
+                      className="cursor-pointer rounded p-1 text-[#B5B0A6] hover:bg-[#27272A] hover:text-[#F5F2EB] disabled:opacity-35"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRedo}
+                      disabled={history.future.length === 0}
+                      aria-label="Redo"
+                      title="Redo"
+                      className="cursor-pointer rounded p-1 text-[#B5B0A6] hover:bg-[#27272A] hover:text-[#F5F2EB] disabled:opacity-35"
+                    >
+                      <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Preview Engine */}
+                <div className="space-y-1">
+                  <span className="text-[11px] text-[#9AA3AF]">Preview Engine</span>
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewEngine('templates')}
+                      className={`cursor-pointer rounded py-1 text-[11px] font-medium ${
+                        previewEngine === 'templates' ? 'bg-[#27272A] text-[#F5F2EB]' : 'text-[#9AA3AF]'
+                      }`}
+                    >
+                      3D Worlds
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewEngine('classic')}
+                      className={`cursor-pointer rounded py-1 text-[11px] font-medium ${
+                        previewEngine === 'classic' ? 'bg-[#27272A] text-[#F5F2EB]' : 'text-[#9AA3AF]'
+                      }`}
+                    >
+                      Classic
+                    </button>
+                  </div>
+                </div>
+
+                {/* Classic Theme & Accent */}
+                <div className="space-y-1.5">
+                  <span className="text-[11px] text-[#9AA3AF]">Classic Theme & Accent</span>
+                  <div role="tablist" aria-label="Portfolio theme" className="grid grid-cols-3 gap-1">
+                    {THEMES.map((t, idx) => (
+                      <button
+                        key={t.id}
+                        ref={idx === 0 ? firstThemeBtnRef : undefined}
+                        type="button"
+                        role="tab"
+                        aria-selected={data.theme === t.id}
+                        onClick={() => {
+                          setData({ ...data, theme: t.id });
+                          markQuickStartStep('customizeTheme');
+                        }}
+                        className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium ${
+                          data.theme === t.id
+                            ? 'border-[#2DD4BF] bg-[#27272A] text-[#F5F2EB]'
+                            : 'border-[#27272A] bg-[#0B0D10] text-[#9AA3AF]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5 pt-1">
+                    <Palette className="h-3.5 w-3.5 text-[#9AA3AF]" aria-hidden="true" />
+                    {ACCENT_PRESETS.map((preset) => (
+                      <button
+                        key={preset.hex}
+                        type="button"
+                        onClick={() => {
+                          setData({ ...data, accentColor: preset.hex });
+                          markQuickStartStep('customizeTheme');
+                        }}
+                        className={`h-4 w-4 cursor-pointer rounded-full ${
+                          data.accentColor === preset.hex ? 'scale-125 ring-2 ring-[#F5F2EB]' : ''
+                        }`}
+                        style={{ backgroundColor: preset.hex }}
+                        aria-label={`Set accent color to ${preset.name}`}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={data.accentColor}
+                      onChange={(e) => setData({ ...data, accentColor: e.target.value })}
+                      className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                      aria-label="Custom accent color"
+                    />
+                  </div>
+                </div>
+
+                {/* Local Profiles */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-1 rounded-md border border-white/10 bg-[#0B0D10] px-2 py-1">
+                    {renamingProfile ? (
+                      <form
+                        className="flex w-full items-center gap-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleRenameProfile(profileNameDraft);
+                          setRenamingProfile(false);
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          aria-label="Profile name"
+                          value={profileNameDraft}
+                          onChange={(e) => setProfileNameDraft(e.target.value)}
+                          className="w-full bg-transparent text-xs text-[#E8EAED] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          aria-label="Save profile name"
+                          className="cursor-pointer rounded p-1 text-[#2DD4BF] hover:bg-white/5"
+                        >
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <select
+                          aria-label="Active portfolio profile"
+                          value={activeProfile.id}
+                          onChange={(e) => handleSwitchProfile(e.target.value)}
+                          className="w-full bg-transparent text-xs text-[#E8EAED] focus:outline-none"
+                        >
+                          {profilesStore.profiles.map((p) => (
+                            <option key={p.id} value={p.id} className="bg-[#13161C] text-[#E8EAED]">
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileNameDraft(activeProfile.name);
+                            setRenamingProfile(true);
+                          }}
+                          aria-label="Rename current profile"
+                          title="Rename profile"
+                          className="cursor-pointer rounded p-1 text-[#9AA3AF] hover:text-[#E8EAED]"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCreateProfile}
+                          aria-label="New local profile"
+                          title="Duplicate into new profile"
+                          className="cursor-pointer rounded p-1 text-[#9AA3AF] hover:text-[#E8EAED]"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        {profilesStore.profiles.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={handleDeleteProfile}
+                            aria-label="Delete current profile"
+                            className="cursor-pointer rounded p-1 text-[#9AA3AF] hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* File & Export Utilities */}
+                <div className="grid grid-cols-2 gap-1.5 border-t border-[#27272A] pt-2.5">
+                  <button
+                    type="button"
+                    onClick={handleExportJson}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] px-2 py-1.5 text-[11px] font-medium text-[#F5F2EB] hover:bg-[#1E1E24]"
+                  >
+                    <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+                    JSON
+                  </button>
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] px-2 py-1.5 text-[11px] font-medium text-[#F5F2EB] hover:bg-[#1E1E24]">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    Load JSON
+                    <input type="file" accept=".json,application/json" className="sr-only" onChange={handleImportJson} />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      requestExportAction('pdf');
+                    }}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] px-2 py-1.5 text-[11px] font-medium text-[#F5F2EB] hover:bg-[#1E1E24]"
+                  >
+                    <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    PDF Resume
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenInNewTab}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] px-2 py-1.5 text-[11px] font-medium text-[#F5F2EB] hover:bg-[#1E1E24]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    Open Site
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadVCard(data)}
+                    className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#27272A] bg-[#0B0D10] px-2 py-1.5 text-[11px] font-medium text-[#2DD4BF] hover:bg-[#1E1E24]"
+                  >
+                    <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    Save Contact Card (.vcf)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      void handleDownloadBundle();
+                    }}
+                    className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2 py-1.5 text-[11px] font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20"
+                  >
+                    <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                    Download Site Bundle (.zip)
+                  </button>
+                </div>
+
+                {/* ATS & Portfolio Readiness Score */}
+                <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#E8EAED]">Portfolio Readiness</span>
+                    <span className="font-mono font-bold tabular-nums text-[#2DD4BF]">{readiness.score}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#0B0D10]">
+                    <div className="h-full bg-[#2DD4BF]" style={{ width: `${readiness.score}%` }} />
+                  </div>
+                  <ul className="space-y-1 pt-0.5 text-[10px]">
+                    {readiness.checks.map((c) => {
+                      const targetTab: SheetTab =
+                        c.id === 'projects' ? 'projects' : c.id === 'experience' ? 'experience' : 'profile';
+                      return (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSheetTab(targetTab);
+                              if (viewMode === 'preview') setViewMode('split');
+                              setToolsOpen(false);
+                            }}
+                            className={`w-full cursor-pointer text-left hover:underline ${
+                              c.passed ? 'text-[#9AA3AF]' : 'text-amber-300'
+                            }`}
+                            title={c.hint}
+                          >
+                            {c.passed ? '✓' : '○'} {c.label}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {quickStart.dismissed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickStart((prev) => ({ ...prev, dismissed: false }));
+                      setToolsOpen(false);
+                    }}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#2DD4BF] hover:bg-[#2DD4BF]/20"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Show quick start
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={() => requestExportAction('html')}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 sm:min-h-[30px]"
-            style={{ backgroundColor: data.accentColor || '#D97706', color: accentFg }}
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md bg-[#2DD4BF] px-3 py-1 text-xs font-semibold text-[#04201C] transition hover:opacity-90 sm:min-h-[30px]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export HTML
@@ -433,22 +1052,11 @@ export function App() {
             ref={deployTriggerRef}
             type="button"
             onClick={() => requestExportAction('deploy')}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-semibold text-[#F5F2EB] hover:bg-[#1E1E24] sm:min-h-[30px]"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#13161C] px-3 py-1 text-xs font-semibold text-[#E8EAED] hover:border-white/20 sm:min-h-[30px]"
           >
-            <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Host Free 24/7</span>
+            <Globe className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+            <span className="hidden sm:inline">Deploy</span>
           </button>
-
-          {quickStart.dismissed && (
-            <button
-              type="button"
-              onClick={() => setQuickStart((prev) => ({ ...prev, dismissed: false }))}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1.5 text-xs font-medium text-[#2DD4BF] hover:bg-[#2DD4BF]/20 sm:min-h-[30px]"
-            >
-              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Show quick start</span>
-            </button>
-          )}
         </div>
       </header>
 
@@ -465,7 +1073,12 @@ export function App() {
           }
         }}
         onStepCustomizeTheme={() => {
-          firstThemeBtnRef.current?.focus();
+          if (previewEngine === 'templates') {
+            setSwitcherOpen(true);
+          } else {
+            setToolsOpen(true);
+            setTimeout(() => firstThemeBtnRef.current?.focus(), 0);
+          }
         }}
         onStepExportHost={() => {
           markQuickStartStep('exportSite');
@@ -508,12 +1121,13 @@ export function App() {
         </div>
       )}
 
-      <main id="studio-main" className="flex min-h-0 flex-1 overflow-hidden">
+      <main ref={mainRef} id="studio-main" className="flex min-h-0 flex-1 overflow-hidden">
         {(viewMode === 'split' || viewMode === 'sheet') && (
           <section
             aria-label="Portfolio Data Sheet Editor"
+            style={viewMode === 'split' ? { flexBasis: `${splitRatio}%` } : undefined}
             className={`${
-              viewMode === 'split' ? 'w-full border-r border-[#27272A] md:w-[44%]' : 'w-full'
+              viewMode === 'split' ? 'w-full md:w-auto md:shrink-0 md:grow-0' : 'w-full'
             } flex h-full min-h-0 flex-col`}
           >
             <DataSheetEditor
@@ -536,12 +1150,36 @@ export function App() {
           </section>
         )}
 
+        {viewMode === 'split' && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize editor and preview panes"
+            aria-valuemin={28}
+            aria-valuemax={68}
+            aria-valuenow={splitRatio}
+            tabIndex={0}
+            onPointerDown={startSplitResize}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setSplitRatio((r) => Math.max(28, r - 2));
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setSplitRatio((r) => Math.min(68, r + 2));
+              }
+            }}
+            className="hidden w-1.5 shrink-0 cursor-col-resize bg-white/[0.06] transition-colors hover:bg-[#2DD4BF]/60 focus-visible:bg-[#2DD4BF] md:block"
+            title="Drag or use Left/Right arrows to resize panes"
+          />
+        )}
+
         {(viewMode === 'split' || viewMode === 'preview') && (
           <section
             aria-label="Live 3D Portfolio Preview"
             className={`${
-              viewMode === 'split' ? 'hidden md:block md:w-[56%]' : 'w-full'
-            } h-full overflow-y-auto bg-[#0B0B0D]`}
+              viewMode === 'split' ? 'hidden md:block md:flex-1 md:min-w-0' : 'w-full'
+            } h-full overflow-y-auto bg-[#0B0D10]`}
           >
             {data.profile.name === SAMPLE_PORTFOLIO.profile.name && (
               <div
@@ -553,7 +1191,31 @@ export function App() {
                 </span>
               </div>
             )}
-            <PortfolioPreview data={data} viewport={previewViewport} />
+            {previewEngine === 'templates' ? (
+              <Suspense
+                fallback={
+                  <div className="flex h-full min-h-[480px] items-center justify-center bg-[#0B0B0D] text-xs font-mono text-[#B5B0A6]">
+                    Loading 3D world: {activeTemplateMeta.name}...
+                  </div>
+                }
+              >
+                <TemplatePortfolioView
+                  data={data}
+                  templateSlug={activeTemplateSlug}
+                  viewport={previewViewport}
+                  onOpenSwitcher={() => setSwitcherOpen(true)}
+                  onPhotoChange={(avatarUrl) =>
+                    handleSheetDataChange({
+                      ...data,
+                      profile: { ...data.profile, avatarUrl },
+                    })
+                  }
+                  onUpdateData={handleSheetDataChange}
+                />
+              </Suspense>
+            ) : (
+              <PortfolioPreview data={data} viewport={previewViewport} />
+            )}
           </section>
         )}
       </main>
@@ -588,6 +1250,59 @@ export function App() {
                 btn?.focus();
               }, 0);
             }}
+          />
+        )}
+
+        {switcherOpen && (
+          <TemplateSwitcher
+            open={switcherOpen}
+            activeSlug={activeTemplateSlug}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            triggerRef={templateTriggerRef}
+            onClose={() => setSwitcherOpen(false)}
+            onSelect={(slug) => {
+              setActiveTemplateSlug(slug);
+              setPreviewEngine('templates');
+              markQuickStartStep('customizeTheme');
+              setLiveAnnouncement(`Switched 3D portfolio template to ${getTemplateBySlug(slug).name}`);
+            }}
+          />
+        )}
+
+        {paletteOpen && (
+          <CommandPalette
+            open={paletteOpen}
+            commands={paletteCommands}
+            activeTemplateSlug={activeTemplateSlug}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectTemplate={(slug) => {
+              setActiveTemplateSlug(slug);
+              setPreviewEngine('templates');
+              markQuickStartStep('customizeTheme');
+              setLiveAnnouncement(`Switched 3D portfolio template to ${getTemplateBySlug(slug).name}`);
+            }}
+            onClose={() => setPaletteOpen(false)}
+            triggerRef={paletteTriggerRef}
+          />
+        )}
+
+        {guideOpen && (
+          <GuideModal
+            open={guideOpen}
+            triggerRef={guideTriggerRef}
+            onClose={() => setGuideOpen(false)}
+            onOpenTemplates={() => setSwitcherOpen(true)}
+            onStartTour={() => setTourOpen(true)}
+          />
+        )}
+
+        {tourOpen && (
+          <GuidedTour
+            open={tourOpen}
+            steps={tourSteps}
+            onClose={() => setTourOpen(false)}
           />
         )}
       </Suspense>

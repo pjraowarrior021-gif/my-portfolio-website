@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Download, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Check, Download, FileText, RotateCcw, X } from 'lucide-react';
 
 export interface QuickStartState {
   dismissed: boolean;
@@ -64,7 +64,7 @@ export const QuickStartBar: React.FC<QuickStartBarProps> = ({
     <div
       role="region"
       aria-label="Quick start guide"
-      className="shrink-0 border-b border-[#27272A] bg-[#111216] px-3 py-1.5 text-xs text-[#F5F2EB] md:flex md:h-12 md:max-h-12 md:items-center md:justify-between md:py-0 md:px-4"
+      className="shrink-0 border-b border-white/10 bg-[#0F1217] px-3 py-1.5 text-xs text-[#E8EAED] md:flex md:h-11 md:max-h-11 md:items-center md:justify-between md:py-0 md:px-4"
     >
       {confirmingReplace ? (
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -134,10 +134,10 @@ export const QuickStartBar: React.FC<QuickStartBarProps> = ({
             <button
               type="button"
               onClick={onPasteResume}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:min-h-[30px]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:min-h-[30px]"
             >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Paste Resume / Bio
+              <FileText className="h-3 w-3" aria-hidden="true" />
+              Import Resume / Bio
             </button>
 
             {canUndoReplace ? (

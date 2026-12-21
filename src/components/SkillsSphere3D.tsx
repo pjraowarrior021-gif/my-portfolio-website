@@ -25,6 +25,17 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
   const [autoSpin, setAutoSpin] = useState(true);
   const [webglOk, setWebglOk] = useState(true);
 
+  const autoSpinRef = useRef(autoSpin);
+  autoSpinRef.current = autoSpin;
+  const selectedCategoryRef = useRef(selectedCategory);
+  selectedCategoryRef.current = selectedCategory;
+  const sceneCtxRef = useRef<{
+    nodeMeshes: THREE.Mesh[];
+    activeMat: THREE.MeshBasicMaterial;
+    dimMat: THREE.MeshBasicMaterial;
+    renderFrame: () => void;
+  } | null>(null);
+
   const nodes = useMemo<SkillNode[]>(() => {
     const items: { label: string; category: string }[] = [];
     for (const grp of skills) {
@@ -112,7 +123,8 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
 
     const nodeMeshes: THREE.Mesh[] = [];
     for (const node of nodes) {
-      const isHighlighted = selectedCategory === 'All' || node.category === selectedCategory;
+      const isHighlighted =
+        selectedCategoryRef.current === 'All' || node.category === selectedCategoryRef.current;
       const mesh = new THREE.Mesh(sphereGeo, isHighlighted ? activeMat : dimMat);
       mesh.position.copy(node.pos);
       mesh.userData = { label: node.label, category: node.category, baseScale: isHighlighted ? 1.2 : 0.9 };
@@ -128,6 +140,37 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
     let lastY = 0;
     let velX = 0.004;
     let velY = 0.0015;
+    let rafId = 0;
+    let lastHoveredLabel: string | null = null;
+
+    const updateHoverAndScale = () => {
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(nodeMeshes, false);
+      const hitMesh = hits[0]?.object as THREE.Mesh | undefined;
+      for (const m of nodeMeshes) {
+        const target = m === hitMesh ? 1.85 : (m.userData.baseScale as number);
+        m.scale.setScalar(
+          prefersReducedMotion ? target : m.scale.x + (target - m.scale.x) * 0.2,
+        );
+      }
+
+      const nextLabel = hitMesh ? String(hitMesh.userData.label) : null;
+      if (nextLabel !== lastHoveredLabel) {
+        lastHoveredLabel = nextLabel;
+        setHoveredNode(
+          hitMesh
+            ? { label: String(hitMesh.userData.label), category: String(hitMesh.userData.category) }
+            : null,
+        );
+      }
+    };
+
+    const renderOnce = () => {
+      updateHoverAndScale();
+      renderer.render(scene, camera);
+    };
+
+    sceneCtxRef.current = { nodeMeshes, activeMat, dimMat, renderFrame: renderOnce };
 
     const onDown = (e: PointerEvent) => {
       dragging = true;
@@ -142,15 +185,20 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
         pointer.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
       }
 
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      group.rotation.y += dx * 0.007;
-      group.rotation.x += dy * 0.007;
-      velX = dx * 0.0015;
-      velY = dy * 0.0015;
+      if (dragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        group.rotation.y += dx * 0.007;
+        group.rotation.x += dy * 0.007;
+        velX = dx * 0.0015;
+        velY = dy * 0.0015;
+      }
+
+      if (prefersReducedMotion) {
+        renderOnce();
+      }
     };
 
     const onUp = () => {
@@ -170,49 +218,50 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
           camera.aspect = nw / nh;
           camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
+          if (prefersReducedMotion) {
+            renderOnce();
+          }
         }
       }
     });
     observer.observe(container);
 
-    let rafId = 0;
-    let lastHoveredLabel: string | null = null;
-
     const tick = () => {
-      if (!dragging && autoSpin && !prefersReducedMotion) {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+      if (!dragging && autoSpinRef.current && !prefersReducedMotion) {
         group.rotation.y += velX;
         group.rotation.x += velY * 0.35;
         velX = velX * 0.96 + 0.0035 * 0.04;
         velY = velY * 0.96;
       }
 
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(nodeMeshes, false);
-      const hitMesh = hits[0]?.object as THREE.Mesh | undefined;
-      for (const m of nodeMeshes) {
-        const target = m === hitMesh ? 1.85 : (m.userData.baseScale as number);
-        m.scale.setScalar(m.scale.x + (target - m.scale.x) * 0.2);
-      }
-
-      const nextLabel = hitMesh ? String(hitMesh.userData.label) : null;
-      if (nextLabel !== lastHoveredLabel) {
-        lastHoveredLabel = nextLabel;
-        setHoveredNode(
-          hitMesh
-            ? { label: String(hitMesh.userData.label), category: String(hitMesh.userData.category) }
-            : null,
-        );
-      }
-
-      renderer.render(scene, camera);
+      renderOnce();
       if (!prefersReducedMotion) {
         rafId = requestAnimationFrame(tick);
       }
     };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!prefersReducedMotion && rafId === 0) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
     tick();
 
     return () => {
+      sceneCtxRef.current = null;
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       observer.disconnect();
       dom.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
@@ -227,7 +276,19 @@ export const SkillsSphere3D: React.FC<SkillsSphere3DProps> = ({
         container.removeChild(dom);
       }
     };
-  }, [nodes, accentColor, isLight, selectedCategory, autoSpin]);
+  }, [nodes, accentColor, isLight]);
+
+  useEffect(() => {
+    const ctx = sceneCtxRef.current;
+    if (!ctx) return;
+    for (const mesh of ctx.nodeMeshes) {
+      const isHighlighted = selectedCategory === 'All' || mesh.userData.category === selectedCategory;
+      mesh.material = isHighlighted ? ctx.activeMat : ctx.dimMat;
+      mesh.userData.baseScale = isHighlighted ? 1.2 : 0.9;
+      mesh.scale.setScalar(mesh.userData.baseScale as number);
+    }
+    ctx.renderFrame();
+  }, [selectedCategory]);
 
   const visibleNodes = useMemo(
     () =>

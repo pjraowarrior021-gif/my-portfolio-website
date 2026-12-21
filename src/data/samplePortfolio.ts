@@ -21,9 +21,13 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
     location: 'Bengaluru, India | Remote Worldwide',
     availability: 'Open to Senior / Staff Roles & Select Advisory',
     avatarUrl: '',
+    avatarAlt: '',
     resumeUrl: '#contact',
     email: 'aarav.mehta@example.com',
     contactFormEndpoint: '',
+    bookingUrl: '',
+    reelUrl: '',
+    reelPosterUrl: '',
     bio: 'Over the last 6+ years I have designed and shipped high-throughput developer tools, fintech dashboards, and real-time collaborative apps. I care deeply about clean architecture, sub-100ms interactions, and bridging systems engineering with thoughtful visual craft.',
   },
   socials: {
@@ -52,7 +56,23 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
       liveUrl: 'https://example.com/pulsegrid',
       repoUrl: 'https://github.com/example/pulsegrid',
       imageUrl: '',
+      imageAlt: 'PulseGrid distributed tracing dashboard',
       featured: true,
+      role: 'Lead Frontend & Systems Engineer',
+      challenge:
+        'Engineers debugged incidents across three separate tools, and the existing trace viewer stalled above 50k spans per query.',
+      process:
+        'Profiled the rendering pipeline, moved trace storage into typed-array ring buffers, and built a virtualized span table with a WebGL timeline scrubber.',
+      outcome:
+        'Incident triage is now a single-tab workflow, and the viewer holds 60fps while scrubbing a full day of spans.',
+      metrics: [
+        { id: 'm-1', label: 'Events per second', value: '120k' },
+        { id: 'm-2', label: 'Client memory cut', value: '64%' },
+        { id: 'm-3', label: 'Teams onboarded', value: '45+' },
+      ],
+      gallery: [],
+      videoUrl: '',
+      videoPosterUrl: '',
     },
     {
       id: 'pr-2',
@@ -66,7 +86,21 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
       liveUrl: 'https://example.com/kinetix',
       repoUrl: 'https://github.com/example/kinetix',
       imageUrl: '',
+      imageAlt: '',
       featured: true,
+      role: 'Design Systems Lead',
+      challenge:
+        'Four product squads maintained separate UI kits, producing inconsistent keyboard behavior and duplicated CSS.',
+      process:
+        'Defined a three-tier token pipeline, shipped 48 accessible primitives, and added automated visual regression checks to every pull request.',
+      outcome:
+        'One shared library now powers 14 apps, with documented focus behavior and a single upgrade path.',
+      metrics: [
+        { id: 'm-1', label: 'Accessible primitives', value: '48' },
+        { id: 'm-2', label: 'Duplicated UI removed', value: '30%' },
+        { id: 'm-3', label: 'Apps powered', value: '14' },
+      ],
+      gallery: [],
     },
     {
       id: 'pr-3',
@@ -177,6 +211,31 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
       url: '',
     },
   ],
+  clients: [
+    { id: 'cl-1', name: 'Veridian Cloud', url: 'https://example.com' },
+    { id: 'cl-2', name: 'NovaPay', url: 'https://example.com' },
+    { id: 'cl-3', name: 'PixelCraft Labs', url: 'https://example.com' },
+  ],
+  press: [
+    {
+      id: 'ps-1',
+      outlet: 'JavaScript Weekly',
+      title: 'EdgeCache KV Studio: a local-first worker debugger',
+      url: 'https://example.com/press/edgecache',
+      year: '2025',
+    },
+    {
+      id: 'ps-2',
+      outlet: 'Systems Interface',
+      title: 'How PulseGrid keeps 120k events per second at 60fps',
+      url: 'https://example.com/press/pulsegrid',
+      year: '2025',
+    },
+  ],
+  analytics: { provider: 'none', domain: '', scriptUrl: '' },
+  seo: {
+    canonicalUrl: 'https://portfolio-rho-blue-86f6wui9le.vercel.app/',
+  },
 };
 
 export const EMPTY_PORTFOLIO: PortfolioData = {
@@ -190,8 +249,13 @@ export const EMPTY_PORTFOLIO: PortfolioData = {
     location: '',
     availability: '',
     avatarUrl: '',
+    avatarAlt: '',
     resumeUrl: '',
     email: '',
+    contactFormEndpoint: '',
+    bookingUrl: '',
+    reelUrl: '',
+    reelPosterUrl: '',
     bio: '',
   },
   socials: {
@@ -222,9 +286,13 @@ export function emptyPortfolio(): PortfolioData {
       location: '',
       availability: '',
       avatarUrl: '',
+      avatarAlt: '',
       resumeUrl: '',
       email: '',
       contactFormEndpoint: '',
+      bookingUrl: '',
+      reelUrl: '',
+      reelPosterUrl: '',
       bio: '',
     },
     socials: {
@@ -241,5 +309,8 @@ export function emptyPortfolio(): PortfolioData {
     skills: [],
     testimonials: [],
     certifications: [],
+    clients: [],
+    press: [],
+    analytics: { provider: 'none', domain: '', scriptUrl: '' },
   };
 }

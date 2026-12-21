@@ -31,7 +31,7 @@ export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownl
         role="dialog"
         aria-modal="true"
         aria-labelledby="deploy-modal-title"
-        className="w-full max-w-2xl space-y-5 rounded-xl border border-[#27272A] bg-[#141417] p-6 text-[#F5F2EB] shadow-2xl"
+        className="w-full max-w-2xl space-y-5 rounded-xl border border-white/10 bg-[#13161C] p-6 text-[#E8EAED] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -54,9 +54,9 @@ export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownl
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-3 rounded-lg border border-[#27272A] bg-[#0B0B0D] p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F2EB]">
-              <Cloud className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+          <div className="space-y-3 rounded-lg border border-white/10 bg-[#0B0D10] p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#E8EAED]">
+              <Cloud className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
               Option A: Cloudflare Pages (Fastest)
             </div>
             <ol className="list-inside list-decimal space-y-2 text-xs text-[#B5B0A6]">
@@ -70,9 +70,9 @@ export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownl
             </div>
           </div>
 
-          <div className="space-y-3 rounded-lg border border-[#27272A] bg-[#0B0B0D] p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F2EB]">
-              <Github className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+          <div className="space-y-3 rounded-lg border border-white/10 bg-[#0B0D10] p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#E8EAED]">
+              <Github className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
               Option B: GitHub Pages
             </div>
             <ol className="list-inside list-decimal space-y-2 text-xs text-[#B5B0A6]">
@@ -101,7 +101,7 @@ export const DeployModal: React.FC<DeployModalProps> = ({ open, onClose, onDownl
               onDownloadHtml();
               onClose();
             }}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[#D97706] px-4 py-2 text-xs font-semibold text-[#0B0B0D] hover:opacity-90 sm:min-h-[36px]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[#2DD4BF] px-4 py-2 text-xs font-semibold text-[#04201C] hover:opacity-90 sm:min-h-[36px]"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             Export index.html Now
