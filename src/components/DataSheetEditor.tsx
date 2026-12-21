@@ -272,7 +272,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                 title="Parse a resume or bio into the sheet"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                Paste résumé
+                Paste resume
               </button>
             )}
             <button
@@ -313,9 +313,6 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={sheetTabClass(active)}
               >
-                <span className={active ? 'text-accent' : 'text-faint'} aria-hidden="true">
-                  {tab.icon}
-                </span>
                 {tab.label}
               </button>
             );
@@ -345,7 +342,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     className={inputClass}
                     value={data.profile.name}
                     onChange={(e) => updateProfile('name', e.target.value)}
-                    placeholder="e.g., Mara Ellison"
+                    placeholder="e.g., Hannah Osei"
                   />
                 </div>
                 <div>

@@ -350,10 +350,10 @@ export function App() {
     },
     {
       id: 'paste-resume',
-      title: 'Paste a résumé',
+      title: 'Paste a resume',
       description:
         'Drop in a CV or professional bio. The parser fills the fields it recognizes; review them before exporting.',
-      actionLabel: 'Open paste résumé',
+      actionLabel: 'Open paste resume',
       onAction: () => setPasteModalOpen(true),
     },
     {
@@ -558,10 +558,10 @@ export function App() {
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
       { id: 'cmd-templates', group: 'Action', label: 'Browse templates', hint: 'Open the gallery', onRun: () => setSwitcherOpen(true) },
-      { id: 'cmd-paste', group: 'Action', label: 'Paste a résumé or bio', hint: 'Fill the sheet from a PDF or plain text', onRun: () => setPasteModalOpen(true) },
+      { id: 'cmd-paste', group: 'Action', label: 'Paste a resume or bio', hint: 'Fill the sheet from a PDF or plain text', onRun: () => setPasteModalOpen(true) },
       { id: 'cmd-export-html', group: 'Action', label: 'Export index.html', hint: 'One self-contained file', onRun: () => requestExportAction('html') },
       { id: 'cmd-export-bundle', group: 'Action', label: 'Export site bundle (.zip)', hint: 'Case studies, sitemap, robots, 404, icon', onRun: () => { void handleDownloadBundle(); } },
-      { id: 'cmd-export-pdf', group: 'Action', label: 'Export PDF résumé', hint: 'Printable, text-based layout', onRun: () => requestExportAction('pdf') },
+      { id: 'cmd-export-pdf', group: 'Action', label: 'Export PDF resume', hint: 'Printable, text-based layout', onRun: () => requestExportAction('pdf') },
       { id: 'cmd-export-vcard', group: 'Action', label: 'Save contact card (.vcf)', hint: 'Adds your details to any address book', onRun: () => downloadVCard(data) },
       { id: 'cmd-export-json', group: 'Action', label: 'Download sheet JSON', hint: 'A backup you can re-import', onRun: handleExportJson },
       { id: 'cmd-deploy', group: 'Action', label: 'Open hosting guide', hint: 'Cloudflare Pages and GitHub Pages', onRun: () => requestExportAction('deploy') },
@@ -762,9 +762,6 @@ export function App() {
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden lg:inline">Studio</span>
-                  <span className="font-mono text-[11px] font-normal tabular-nums text-muted">
-                    {readiness.score}%
-                  </span>
                 </button>
 
                 {toolsOpen && (
@@ -1018,7 +1015,7 @@ export function App() {
                           className={panelButtonClass}
                         >
                           <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                          PDF résumé
+                          PDF resume
                         </button>
                         <button type="button" onClick={handleOpenInNewTab} className={panelButtonClass}>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

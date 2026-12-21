@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Download, FileText, RotateCcw, X } from 'lucide-react';
+import { Check, Download, RotateCcw, X } from 'lucide-react';
 
 export interface QuickStartState {
   dismissed: boolean;
@@ -36,7 +36,7 @@ export const QuickStartBar: React.FC<QuickStartBarProps> = ({
   onStepEditSheet,
   onStepCustomizeTheme,
   onStepExportHost,
-  onPasteResume,
+  onPasteResume: _onPasteResume,
   onExportJsonFirst,
   onConfirmReplaceSample,
   onUndoReplace,
@@ -133,11 +133,6 @@ export const QuickStartBar: React.FC<QuickStartBarProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" onClick={onPasteResume} className={textButton}>
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Paste résumé
-            </button>
-
             {canUndoReplace ? (
               <button type="button" onClick={onUndoReplace} className={textButton}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

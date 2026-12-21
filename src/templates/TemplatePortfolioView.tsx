@@ -136,14 +136,12 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
   const { palette, typography } = template;
   const displayName = data.profile.name || 'Your Name';
   const displayRole = data.profile.role || 'Your Role / Discipline';
-  const initials =
-    displayName
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join('') || 'YN';
+  const heroVariant: 'editorial' | 'technical' | 'gallery' =
+    template.category === 'Kinetic Editorial 3D' || template.category === 'Minimalist Brutalist 3D'
+      ? 'editorial'
+      : template.category === 'GLSL Shaders & Particles' || template.category === 'Data & Network Topology'
+        ? 'technical'
+        : 'gallery';
 
   const handleCopyEmail = async () => {
     if (!data.profile.email) return;
@@ -266,19 +264,11 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
           style={{ borderColor: palette.border, backgroundColor: palette.bg }}
         >
           <div className={`mx-auto flex max-w-5xl items-center justify-between gap-3 ${isMobile ? 'px-4 py-3' : 'px-5 py-3 sm:px-6'}`}>
-            <a href="#tpl-top" className="flex min-w-0 items-center gap-2.5 text-sm">
-              <span
-                className="shrink-0 text-lg leading-none"
-                aria-hidden="true"
-                style={{ fontFamily: typography.display, color: palette.accent }}
-              >
-                {initials}
-              </span>
-              <span className="hidden h-3.5 w-px sm:block" style={{ backgroundColor: palette.border }} aria-hidden="true" />
+            <a href="#tpl-top" className="flex min-w-0 items-center text-sm">
               <InlineText
                 value={displayName}
                 onSave={onUpdateData ? (name) => updateProfile({ name }) : undefined}
-                className="truncate text-sm"
+                className="truncate text-base"
                 style={{ fontFamily: typography.display }}
               />
             </a>
@@ -313,43 +303,113 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
           </div>
         </nav>
 
-        {/* Hero with Lazy-Loaded R3F 3D Scene */}
+        {/* Hero with Lazy-Loaded R3F 3D Scene (layout varies by category) */}
         <section id="tpl-top" className="border-b" style={{ borderColor: palette.border }}>
           <div className={`mx-auto max-w-5xl ${isMobile ? 'px-4 py-8' : 'px-5 py-10 @2xl:px-6 @2xl:py-16'}`}>
-            <div className={`grid grid-cols-1 items-center ${isMobile ? 'gap-6' : 'gap-8 @4xl:grid-cols-12'}`}>
-              <div className={isMobile ? '' : '@4xl:col-span-7 @4xl:pr-4'}>
-                {data.profile.availability && (
-                  <p
-                    className="mb-5 flex items-center gap-2 text-xs"
-                    style={{ color: palette.muted }}
-                  >
-                    <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: palette.accent }} aria-hidden="true" />
+            {heroVariant === 'editorial' && (
+              <div className="mb-8 border-b pb-8" style={{ borderColor: palette.border }}>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: palette.muted, fontFamily: typography.mono }}>
+                  <InlineText
+                    value={displayRole}
+                    onSave={onUpdateData ? (role) => updateProfile({ role }) : undefined}
+                    style={{ color: palette.accent }}
+                  />
+                  {data.profile.availability && (
                     <InlineText
                       value={data.profile.availability}
                       onSave={onUpdateData ? (availability) => updateProfile({ availability }) : undefined}
                     />
-                  </p>
-                )}
-
-                <InlineText
-                  as="p"
-                  value={displayRole}
-                  onSave={onUpdateData ? (role) => updateProfile({ role }) : undefined}
-                  className="mb-4 text-[13px]"
-                  style={{ color: palette.accent, fontFamily: typography.mono }}
-                />
-
+                  )}
+                </div>
                 <InlineText
                   as="h2"
                   value={data.profile.headline || `Hi, I'm ${displayName}.`}
                   onSave={onUpdateData ? (headline) => updateProfile({ headline }) : undefined}
                   className={
                     isMobile
-                      ? 'text-balance text-[2.25rem] leading-[1.06]'
-                      : 'text-balance text-[2.5rem] leading-[1.05] @2xl:text-[3.4rem] @4xl:text-[4rem]'
+                      ? 'text-balance text-[2.35rem] leading-[1.04]'
+                      : 'max-w-[18ch] text-balance text-[2.6rem] leading-[1.02] @2xl:text-[3.8rem] @4xl:text-[4.5rem]'
                   }
                   style={{ fontFamily: typography.display, fontWeight: 400 }}
                 />
+              </div>
+            )}
+
+            <div className={`grid grid-cols-1 items-start ${isMobile ? 'gap-6' : 'gap-8 @4xl:grid-cols-12 @4xl:items-center'}`}>
+              <div className={isMobile ? '' : '@4xl:col-span-7 @4xl:pr-4'}>
+                {heroVariant === 'technical' && (
+                  <dl
+                    className="mb-6 grid grid-cols-2 gap-x-4 gap-y-2 border-y py-3 text-[11px] @2xl:grid-cols-3"
+                    style={{ borderColor: palette.border, fontFamily: typography.mono }}
+                  >
+                    <div>
+                      <dt style={{ color: palette.muted }}>Role</dt>
+                      <dd className="mt-0.5 leading-snug" style={{ color: palette.accent }}>
+                        <InlineText
+                          value={displayRole}
+                          onSave={onUpdateData ? (role) => updateProfile({ role }) : undefined}
+                        />
+                      </dd>
+                    </div>
+                    {data.profile.location && (
+                      <div>
+                        <dt style={{ color: palette.muted }}>Location</dt>
+                        <dd className="mt-0.5 leading-snug" style={{ color: palette.text }}>
+                          <InlineText
+                            value={data.profile.location}
+                            onSave={onUpdateData ? (location) => updateProfile({ location }) : undefined}
+                          />
+                        </dd>
+                      </div>
+                    )}
+                    {data.profile.availability && (
+                      <div>
+                        <dt style={{ color: palette.muted }}>Status</dt>
+                        <dd className="mt-0.5 leading-snug" style={{ color: palette.text }}>
+                          <InlineText
+                            value={data.profile.availability}
+                            onSave={onUpdateData ? (availability) => updateProfile({ availability }) : undefined}
+                          />
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+
+                {heroVariant === 'gallery' && (
+                  <>
+                    {data.profile.availability && (
+                      <p className="mb-5 flex items-center gap-2 text-xs" style={{ color: palette.muted }}>
+                        <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: palette.accent }} aria-hidden="true" />
+                        <InlineText
+                          value={data.profile.availability}
+                          onSave={onUpdateData ? (availability) => updateProfile({ availability }) : undefined}
+                        />
+                      </p>
+                    )}
+                    <InlineText
+                      as="p"
+                      value={displayRole}
+                      onSave={onUpdateData ? (role) => updateProfile({ role }) : undefined}
+                      className="mb-4 text-[13px]"
+                      style={{ color: palette.accent, fontFamily: typography.mono }}
+                    />
+                  </>
+                )}
+
+                {heroVariant !== 'editorial' && (
+                  <InlineText
+                    as="h2"
+                    value={data.profile.headline || `Hi, I'm ${displayName}.`}
+                    onSave={onUpdateData ? (headline) => updateProfile({ headline }) : undefined}
+                    className={
+                      isMobile
+                        ? 'text-balance text-[2.25rem] leading-[1.06]'
+                        : 'text-balance text-[2.5rem] leading-[1.05] @2xl:text-[3.4rem] @4xl:text-[4rem]'
+                    }
+                    style={{ fontFamily: typography.display, fontWeight: 400 }}
+                  />
+                )}
 
                 {data.profile.tagline && (
                   <InlineText
@@ -411,7 +471,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                   )}
                 </div>
 
-                {data.profile.location && (
+                {heroVariant !== 'technical' && data.profile.location && (
                   <p className="mt-8 flex items-center gap-1.5 text-xs" style={{ color: palette.muted, fontFamily: typography.mono }}>
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                     <InlineText

@@ -3,35 +3,73 @@ import * as THREE from 'three';
 
 function createFallbackPortraitTexture(name: string, accent: string, bg: string, text: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 640;
+  canvas.width = 640;
+  canvas.height = 800;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 640);
+    ctx.fillRect(0, 0, 640, 800);
 
-    // Hairline frame inset from the edge, like a tipped-in book plate.
-    ctx.strokeStyle = `${text}33`;
+    // Subtle horizontal print ruling for tactile paper depth
+    ctx.strokeStyle = `${text}10`;
+    ctx.lineWidth = 1;
+    for (let y = 48; y < 760; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(40, y);
+      ctx.lineTo(600, y);
+      ctx.stroke();
+    }
+
+    // Double hairline editorial specimen border
+    ctx.strokeStyle = `${text}44`;
     ctx.lineWidth = 2;
-    ctx.strokeRect(28, 28, 456, 584);
+    ctx.strokeRect(28, 28, 584, 744);
+    ctx.strokeStyle = `${text}22`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(38, 38, 564, 724);
 
-    // Monogram initials.
-    const initials = (name || 'YN')
+    // Registration crosshairs at top and bottom centers
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(320, 14); ctx.lineTo(320, 42);
+    ctx.moveTo(320, 758); ctx.lineTo(320, 786);
+    ctx.stroke();
+
+    // Accent bar rule
+    ctx.fillStyle = accent;
+    ctx.fillRect(68, 72, 48, 4);
+
+    const initials = (name || 'HO')
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((s) => s[0].toUpperCase())
       .join('');
 
-    ctx.fillStyle = accent;
-    ctx.font = '400 132px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = text;
+    ctx.font = '400 184px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(initials || 'FF', 256, 290);
+    ctx.fillText(initials || 'FF', 320, 390);
+
+    // Divider rule + full name below monogram
+    ctx.strokeStyle = `${text}33`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(68, 668);
+    ctx.lineTo(572, 668);
+    ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.font = '500 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText((name || 'Portfolio Specimen').toUpperCase(), 68, 706);
 
     ctx.fillStyle = `${text}99`;
-    ctx.font = '400 18px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('Portrait', 256, 548);
+    ctx.font = '400 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('EDITION 01', 572, 706);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

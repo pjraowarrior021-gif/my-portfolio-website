@@ -14,7 +14,7 @@ const steps = [
   {
     num: '01',
     title: 'Put your details in',
-    body: 'Work through the sheet on the left, or paste a résumé and let the parser fill what it can. Every field can be edited afterwards.',
+    body: 'Work through the sheet on the left, or paste a resume and let the parser fill what it can. Every field can be edited afterwards.',
   },
   {
     num: '02',

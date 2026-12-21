@@ -13,22 +13,22 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
   theme: 'swiss',
   accentColor: '#B33A1B',
   profile: {
-    name: 'Mara Ellison',
-    role: 'Product Engineer',
-    headline: 'I build web tools that stay out of the way.',
+    name: 'Hannah Osei',
+    role: 'Software Engineer',
+    headline: 'Frontend systems, forms, and fast web apps.',
     tagline:
-      'Frontend engineer with a newsroom background. I work on editing tools, data-heavy dashboards, and the quiet details that make software easier to use.',
-    location: 'Lisbon, Portugal',
-    availability: 'Open to contract work',
+      'Eight years shipping production React and TypeScript for publishing teams, municipal transit tools, and billing software.',
+    location: 'Toronto, Canada',
+    availability: 'Available for Q1 contracts',
     avatarUrl: '',
     avatarAlt: '',
     resumeUrl: '',
-    email: 'mara@example.com',
+    email: 'hannah@example.com',
     contactFormEndpoint: '',
     bookingUrl: '',
     reelUrl: '',
     reelPosterUrl: '',
-    bio: 'I am a product engineer with a background in newsroom software. Most of my work sits on the frontend: turning messy data into screens that people can read at a glance. I also write the backend when a feature needs it, and I prefer plain infrastructure that is easy for the next person to hand over.\n\nBefore moving into engineering full time, I spent two years as a local news reporter. That is where I learned to care about deadlines, accuracy, and interfaces that still work on a bad connection.',
+    bio: 'I work on web applications where reliability matters more than novelty: complex forms, internal queues, and customer-facing tools that have to load fast on older laptops.\n\nMost recently I led frontend work for a regional news platform. Before that I built client sites and reporting tools for small Canadian nonprofits.',
   },
   socials: {
     github: 'https://github.com/example',
@@ -41,26 +41,26 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
   projects: [
     {
       id: 'pr-1',
-      title: 'Ledger Review Queue',
+      title: 'Copy Desk Queue',
       category: 'Editorial tools',
       summary:
-        'A review queue for reporters and editors that keeps corrections, approvals, and publishing notes in one place.',
+        'A single review screen where reporters and editors track corrections, sign-offs, and publish times.',
       details:
-        'Built the editing view around keyboard shortcuts and inline diffs so editors can move through a story without reaching for the mouse. Drafts autosave locally and sync back once a connection returns.',
-      impact: 'Replaced three separate review screens with one queue that works on laptops and tablets.',
+        'Keyboard navigation and inline diffs let editors approve stories without switching tabs. Unsent drafts save to IndexedDB and sync when the connection recovers.',
+      impact: 'Cut three legacy screens down to one workflow used on both laptops and tablets.',
       tech: 'TypeScript, React, TanStack Query, PostgreSQL',
-      liveUrl: 'https://example.com/work/ledger-review',
+      liveUrl: 'https://example.com/work/copy-desk',
       repoUrl: '',
       imageUrl: '',
       imageAlt: '',
       featured: true,
       role: 'Frontend lead',
       challenge:
-        'Editors tracked story reviews in shared documents, chat threads, and a legacy tool that only worked on desktop. Handoffs were easy to miss, and most of the process broke down when someone was reporting from the field.',
+        'Editors tracked approvals across shared docs, chat messages, and an aging desktop-only CMS. Field reporters regularly lost notes on patchy mobile connections.',
       process:
-        'I interviewed six editors, mapped the review steps that happened most often, and built a queue that shows one story at a time with its full history. The layout follows the order of a print edit: headline, lede, notes, then sign-off.',
+        'Sat with six desk editors to map every handoff, then prototyped a single-column queue ordered around the actual edit pass: headline, body, notes, approve.',
       outcome:
-        'Reviews now happen in a single screen on laptops and tablets. Drafts save locally when reporters lose signal and sync when they reconnect.',
+        'Every desk adopted the queue in six weeks. Draft autosave eliminated lost field edits during weekend coverage.',
       metrics: [],
       gallery: [],
       videoUrl: '',
@@ -71,9 +71,9 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
       title: 'Shift Handover',
       category: 'Operations',
       summary:
-        'A small handover log for a bike courier co-op, built to be used on a phone at the end of a shift.',
+        'An end-of-shift log for a bike courier co-op, designed for one-handed phone entry.',
       details:
-        'The whole app is one form: what happened, what needs a follow-up, and who is on next. Notes stay on the device until they are sent, and the back office can print the day as a single sheet.',
+        'One short form records incidents, open deliveries, and the next rider on shift. The office can print the entire day as a single letter-sized sheet.',
       impact: '',
       tech: 'SvelteKit, SQLite, Fly.io',
       liveUrl: '',
@@ -85,15 +85,15 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
     },
     {
       id: 'pr-3',
-      title: 'Reading Room',
+      title: 'Transit Map Archive',
       category: 'Side project',
-      summary: 'A quiet RSS reader for long essays, with keyboard navigation and no recommendation feed.',
+      summary: 'A searchable archive of scanned regional transit maps with keyboard zoom and offline caching.',
       details:
-        'Feeds are grouped by publication, not by algorithm. The reader keeps a local archive of everything saved so articles stay readable offline.',
+        'Indexes maps by decade and route number with zero tracking scripts. High-res scans tile cleanly in the browser for fast panning.',
       impact: '',
       tech: 'Astro, TypeScript, IndexedDB',
-      liveUrl: 'https://example.com/work/reading-room',
-      repoUrl: 'https://github.com/example/reading-room',
+      liveUrl: 'https://example.com/work/transit-archive',
+      repoUrl: 'https://github.com/example/transit-archive',
       imageUrl: '',
       imageAlt: '',
       featured: false,
@@ -103,21 +103,21 @@ export const SAMPLE_PORTFOLIO: PortfolioData = {
   experience: [
     {
       id: 'ex-1',
-      role: 'Frontend Engineer',
-      company: 'Northline Media',
+      role: 'Senior Frontend Engineer',
+      company: 'Globe Press Systems',
       period: '2021 - Present',
-      location: 'Lisbon (hybrid)',
+      location: 'Toronto (hybrid)',
       highlights:
-        'Work on the newsroom tools reporters and editors use to file, edit, and publish stories.\nMaintain the shared component library and review accessibility on every new feature.\nPair with designers on layout experiments for long-form reading.',
+        'Build and maintain the browser tools editors use to file, copy-edit, and publish articles.\nOwn the shared component library and run accessibility reviews before every release.\nPair with backend engineers on offline draft sync and caching.',
     },
     {
       id: 'ex-2',
       role: 'Web Developer',
-      company: 'Studio Kestrel',
+      company: 'Harbour Digital Co-op',
       period: '2019 - 2021',
-      location: 'Porto',
+      location: 'Montreal',
       highlights:
-        'Built sites and small client portals for museums, theaters, and independent publishers.\nMoved the studio from hand-copied HTML templates to a static build step that non-developers could run.',
+        'Delivered public websites and member portals for libraries, theaters, and civic groups.\nReplaced hand-edited HTML templates with a simple static build that staff could publish themselves.',
     },
   ],
   education: [
