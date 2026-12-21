@@ -44,7 +44,7 @@ const SceneDisposer: React.FC<{
 
 export const R3FStage: React.FC<R3FStageProps> = ({
   template,
-  reducedMotion,
+  reducedMotion: _reducedMotion,
   lowPower,
   children,
 }) => {
@@ -94,7 +94,7 @@ export const R3FStage: React.FC<R3FStageProps> = ({
     <Canvas
       key={canvasKey}
       dpr={lowPower ? [1, 1.5] : [1, 2]}
-      frameloop={reducedMotion ? 'demand' : 'always'}
+      frameloop="always"
       camera={{ position: [0, 0.8, 6.2], fov: 42, near: 0.1, far: 100 }}
       gl={{ antialias: !lowPower, alpha: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {

@@ -12,10 +12,8 @@ import {
   Layers,
   Linkedin,
   MapPin,
-  Pause,
   Play,
   Send,
-  Sliders,
   X,
 } from 'lucide-react';
 import { CaseStudyView, type CaseStudyTheme } from '../components/CaseStudyView';
@@ -86,13 +84,11 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
   };
   const template = useMemo(() => getTemplateBySlug(templateSlug), [templateSlug]);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const { reducedMotion, lowPower } = useDeviceCapabilities();
-  const [motionOverride, setMotionOverride] = useState<'play' | 'pause' | null>(null);
-  const effectiveReducedMotion =
-    motionOverride === 'play' ? false : motionOverride === 'pause' ? true : reducedMotion;
+  const { lowPower } = useDeviceCapabilities();
+  const effectiveReducedMotion = false;
   const scrollProgress = useLenisScrollTrigger(scrollContainerRef, template.slug, effectiveReducedMotion);
 
-  const [featureActive, setFeatureActive] = useState(false);
+  const featureActive = false;
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [caseStudyProject, setCaseStudyProject] = useState<ProjectItem | null>(null);
@@ -135,7 +131,6 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
 
   useEffect(() => {
     loadTemplateFont(template.typography.googleFontsQuery);
-    setFeatureActive(false);
     setSelectedCategory('All');
     setCaseStudyProject(null);
     setReelOpen(false);
@@ -569,74 +564,6 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                       {data.profile.avatarUrl ? 'Change photo' : 'Click to add'}
                     </span>
                   )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px]">
-                  <span style={{ color: palette.muted, fontFamily: typography.mono }}>
-                    {template.category}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMotionOverride((prev) =>
-                          prev === 'pause' ? 'play' : prev === 'play' ? 'pause' : reducedMotion ? 'play' : 'pause'
-                        )
-                      }
-                      aria-pressed={!effectiveReducedMotion}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
-                      style={{
-                        borderColor: palette.border,
-                        backgroundColor: 'transparent',
-                        color: palette.text,
-                        fontFamily: typography.mono,
-                      }}
-                      title={effectiveReducedMotion ? 'Play 3D animation' : 'Pause 3D animation'}
-                    >
-                      {effectiveReducedMotion ? (
-                        <>
-                          <Play className="h-3 w-3" style={{ color: palette.accent }} aria-hidden="true" />
-                          <span>Play</span>
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-3 w-3" style={{ color: palette.accent }} aria-hidden="true" />
-                          <span>Pause</span>
-                        </>
-                      )}
-                    </button>
-                    {onPhotoChange && (
-                      <button
-                        type="button"
-                        onClick={openPhotoPicker}
-                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
-                        style={{
-                          borderColor: palette.border,
-                          backgroundColor: 'transparent',
-                          color: palette.text,
-                          fontFamily: typography.mono,
-                        }}
-                      >
-                        <Camera className="h-3 w-3" style={{ color: palette.accent }} aria-hidden="true" />
-                        <span>{data.profile.avatarUrl ? 'Change photo' : 'Add photo'}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setFeatureActive((v) => !v)}
-                      aria-pressed={featureActive}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
-                      style={{
-                        borderColor: featureActive ? palette.accent : palette.border,
-                        backgroundColor: featureActive ? palette.accent : 'transparent',
-                        color: featureActive ? palette.accentFg : palette.text,
-                        fontFamily: typography.mono,
-                      }}
-                    >
-                      <Sliders className="h-3 w-3" aria-hidden="true" />
-                      {template.controlLabel}
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
