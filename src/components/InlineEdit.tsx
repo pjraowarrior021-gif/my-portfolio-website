@@ -1,0 +1,178 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
+
+interface InlineTextProps {
+  value: string;
+  onSave?: (next: string) => void;
+  as?: 'span' | 'p' | 'h2' | 'h3' | 'h4';
+  multiline?: boolean;
+  placeholder?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+/**
+ * Renders text that becomes an inline input/textarea on a single click when `onSave` is provided.
+ * Enter (or blur) commits; Escape cancels.
+ */
+export const InlineText: React.FC<InlineTextProps> = ({
+  value,
+  onSave,
+  as = 'span',
+  multiline = false,
+  placeholder = 'Click to edit',
+  className = '',
+  style,
+}) => {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const areaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (!editing) return;
+    const el = multiline ? areaRef.current : inputRef.current;
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  }, [editing, multiline]);
+
+  if (!onSave) {
+    const Tag = as;
+    return (
+      <Tag className={className} style={style}>
+        {value || placeholder}
+      </Tag>
+    );
+  }
+
+  const commit = () => {
+    setEditing(false);
+    if (draft !== value) {
+      onSave(draft);
+    }
+  };
+
+  const cancel = () => {
+    setDraft(value);
+    setEditing(false);
+  };
+
+  if (editing) {
+    if (multiline) {
+      return (
+        <textarea
+          ref={areaRef}
+          rows={3}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cancel();
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              commit();
+            }
+          }}
+          className={`w-full rounded-[2px] border border-dashed border-current bg-transparent px-2 py-1 text-inherit focus:outline-none ${className}`}
+          style={style}
+        />
+      );
+    }
+
+    return (
+      <input
+        ref={inputRef}
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancel();
+          }
+        }}
+        className={`w-full rounded-[2px] border border-dashed border-current bg-transparent px-2 py-0.5 text-inherit focus:outline-none ${className}`}
+        style={style}
+      />
+    );
+  }
+
+  const Tag = as;
+  return (
+    <Tag
+      role="button"
+      tabIndex={0}
+      title="Click to edit inline"
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        setEditing(true);
+      }}
+      onKeyDown={(e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          setEditing(true);
+        }
+      }}
+      className={`cursor-text rounded-[2px] transition-shadow hover:outline hover:outline-1 hover:outline-dashed hover:outline-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-current ${className}`}
+      style={style}
+    >
+      {value || placeholder}
+    </Tag>
+  );
+};
+
+interface InlineImageTriggerProps {
+  onSelectImage: (dataUrl: string) => void;
+  label: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export const InlineImageTrigger: React.FC<InlineImageTriggerProps> = ({
+  onSelectImage,
+  label,
+  className = '',
+  style,
+}) => (
+  <label
+    onClick={(e) => e.stopPropagation()}
+    className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-[2px] border bg-transparent px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-70 ${className}`}
+    style={style}
+    title="Click to upload or replace image"
+  >
+    <Camera className="h-3 w-3" aria-hidden="true" />
+    <span>{label}</span>
+    <input
+      type="file"
+      accept="image/*"
+      className="sr-only"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            onSelectImage(reader.result);
+          }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      }}
+    />
+  </label>
+);

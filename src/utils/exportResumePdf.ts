@@ -26,46 +26,49 @@ export function openPrintableResume(data: PortfolioData): void {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${esc(name)} — Resume</title>
+  <title>${esc(name)} · Resume</title>
   <style>
     @page { size: A4; margin: 14mm 16mm; }
     * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #111827; background: #fff; margin: 0; padding: 24px;
+      font-family: 'Instrument Sans', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #1B1915; background: #fff; margin: 0; padding: 24px;
       font-size: 10.5pt; line-height: 1.45; max-width: 800px; margin-inline: auto;
+      -webkit-font-smoothing: antialiased;
     }
-    h1 { font-size: 20pt; margin: 0 0 2px; letter-spacing: -0.02em; }
-    .role { font-size: 11pt; font-weight: 600; color: #374151; margin: 0 0 6px; }
-    .contact { font-size: 9pt; color: #4b5563; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+    h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 22pt; margin: 0 0 2px; letter-spacing: -0.01em; line-height: 1.1; }
+    .role { font-size: 10.5pt; font-weight: 500; color: #4A453B; margin: 0 0 6px; }
+    .contact { font-size: 9pt; color: #5E574B; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
     h2 {
-      font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.06em;
-      border-bottom: 1.5px solid #111827; padding-bottom: 3px; margin: 14px 0 8px;
+      font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 12.5pt; line-height: 1.2;
+      border-bottom: 1px solid #1B1915; padding-bottom: 3px; margin: 16px 0 8px;
     }
     .entry { margin-bottom: 10px; }
-    .entry-head { display: flex; justify-content: space-between; font-weight: 600; }
-    .entry-sub { color: #4b5563; font-size: 9.5pt; margin-bottom: 3px; }
+    .entry-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+    .entry-sub { color: #5E574B; font-size: 9.5pt; margin-bottom: 3px; }
     ul { margin: 4px 0 0; padding-left: 16px; }
     li { margin-bottom: 2px; }
     .skill-row { margin-bottom: 4px; }
     .print-bar {
       display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px;
-      padding-bottom: 12px; border-bottom: 1px dashed #d1d5db;
+      padding-bottom: 12px; border-bottom: 1px solid #D8D0C0;
     }
     .print-btn {
-      background: #111827; color: #fff; border: 0; border-radius: 6px;
-      padding: 7px 14px; font-size: 9.5pt; font-weight: 600; cursor: pointer;
+      background: #1B1915; color: #fff; border: 0; border-radius: 2px;
+      padding: 7px 14px; font: inherit; font-size: 9.5pt; font-weight: 500; cursor: pointer;
     }
-    @media print { .print-bar { display: none; } body { padding: 0; } }
+    .print-btn:hover { opacity: 0.9; }
+    .print-btn:focus-visible { outline: 2px solid #B33A1B; outline-offset: 2px; }
+    @media print { .print-bar { display: none; } body { padding: 0; max-width: none; } }
   </style>
 </head>
 <body>
   <div class="print-bar">
-    <button class="print-btn" onclick="window.print()">Save as PDF / Print</button>
+    <button class="print-btn" onclick="window.print()">Save as PDF or print</button>
   </div>
   <h1>${esc(name)}</h1>
   ${role ? `<div class="role">${esc(role)}</div>` : ''}
-  <div class="contact">${contactParts.map((p) => `<span>${esc(p)}</span>`).join(' • ')}</div>
+  <div class="contact">${contactParts.map((p) => `<span>${esc(p)}</span>`).join(' · ')}</div>
 
   ${data.profile.bio ? `<h2>Summary</h2><p>${esc(data.profile.bio)}</p>` : ''}
 
@@ -74,7 +77,7 @@ export function openPrintableResume(data: PortfolioData): void {
       ? `<h2>Experience</h2>${data.experience
           .map(
             (e) => `<div class="entry">
-              <div class="entry-head"><span>${esc(e.role)} — ${esc(e.company)}</span><span>${esc(e.period)}</span></div>
+              <div class="entry-head"><span>${esc(e.role)} · ${esc(e.company)}</span><span>${esc(e.period)}</span></div>
               ${e.location ? `<div class="entry-sub">${esc(e.location)}</div>` : ''}
               ${
                 e.highlights
@@ -94,7 +97,7 @@ export function openPrintableResume(data: PortfolioData): void {
 
   ${
     data.projects.length > 0
-      ? `<h2>Selected Projects</h2>${data.projects
+      ? `<h2>Selected work</h2>${data.projects
           .map(
             (p) => `<div class="entry">
               <div class="entry-head"><span>${esc(p.title)}</span><span>${esc(p.tech)}</span></div>
@@ -118,7 +121,7 @@ export function openPrintableResume(data: PortfolioData): void {
       ? `<h2>Education</h2>${data.education
           .map(
             (ed) => `<div class="entry">
-              <div class="entry-head"><span>${esc(ed.degree)} — ${esc(ed.school)}</span><span>${esc(ed.period)}</span></div>
+              <div class="entry-head"><span>${esc(ed.degree)} · ${esc(ed.school)}</span><span>${esc(ed.period)}</span></div>
               ${ed.details ? `<div>${esc(ed.details)}</div>` : ''}
             </div>`
           )
@@ -129,7 +132,7 @@ export function openPrintableResume(data: PortfolioData): void {
   ${
     data.certifications.length > 0
       ? `<h2>Certifications</h2>${data.certifications
-          .map((c) => `<div class="skill-row"><strong>${esc(c.name)}</strong> — ${esc(c.issuer)} (${esc(c.year)})</div>`)
+          .map((c) => `<div class="skill-row"><strong>${esc(c.name)}</strong> · ${esc(c.issuer)} (${esc(c.year)})</div>`)
           .join('')}`
       : ''
   }

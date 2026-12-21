@@ -119,7 +119,7 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] {
           const sepParts = withoutDate.split(/\s*[|—–-]\s*/);
           if (sepParts.length >= 2) {
             role = sepParts[0].trim();
-            company = sepParts.slice(1).join(' — ').trim();
+            company = sepParts.slice(1).join(' · ').trim();
           }
         }
 
@@ -283,7 +283,7 @@ function parseProjectLines(lines: string[]): ProjectItem[] {
       if (!current) {
         const cleanTitle = stripBullet(lineNoUrls).split(/\s*[—–|:]\s*/);
         const title = cleanTitle[0]?.trim() || 'Project';
-        const inlineSummary = cleanTitle.slice(1).join(' — ').trim();
+        const inlineSummary = cleanTitle.slice(1).join(' · ').trim();
         const repoUrl = urls.find((u) => /github\.com|gitlab\.com/i.test(u)) || '';
         const liveUrl = urls.find((u) => u !== repoUrl) || '';
 
@@ -340,7 +340,7 @@ function parseCertificationLines(lines: string[]): CertificationItem[] {
     items.push({
       id: uid('ct', items.length),
       name: parts[0]?.trim() || cleaned,
-      issuer: parts.slice(1).map((p) => p.trim()).filter(Boolean).join(' — '),
+      issuer: parts.slice(1).map((p) => p.trim()).filter(Boolean).join(' · '),
       year,
       url: urls[0] || '',
     });
@@ -505,7 +505,7 @@ export function buildPortfolioAiPrompt(): string {
 
 interface PortfolioData {
   theme: 'obsidian' | 'swiss' | 'terminal';
-  accentColor: string; // hex e.g. "#D97706"
+  accentColor: string; // hex e.g. "#B33A1B"
   profile: {
     name: string;
     role: string;

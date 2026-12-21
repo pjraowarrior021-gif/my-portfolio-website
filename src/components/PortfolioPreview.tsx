@@ -1,37 +1,31 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  Award,
+  CalendarClock,
   Check,
   Copy,
   ExternalLink,
   FileDown,
-  GalleryHorizontalEnd,
   Github,
   Globe,
-  GraduationCap,
-  LayoutGrid,
   Linkedin,
-  Mail,
   MapPin,
-  Orbit,
+  Play,
   Send,
   X,
 } from 'lucide-react';
-import type { PortfolioData, ProjectItem } from '../types/portfolio';
+import type { PortfolioData, PortfolioSectionId, ProjectItem } from '../types/portfolio';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useSectionReveal } from '../hooks/useSectionReveal';
+import { useDeviceCapabilities } from '../hooks/useWebGLLifecycle';
+import { CaseStudyView, type CaseStudyTheme } from './CaseStudyView';
+import { EditorialIntroReveal } from './EditorialIntroReveal';
+import { ReelModal, type ReelTheme } from './ReelModal';
 import { openPrintableResume } from '../utils/exportResumePdf';
-import { safeAccentColor, safeUrl } from '../utils/sanitize';
+import { safeAccentColor, safeImageUrl, safeUrl } from '../utils/sanitize';
 import { getContrastForeground } from '../utils/color';
-
-const Canvas3DBackdrop = lazy(() =>
-  import('./Canvas3DBackdrop').then((m) => ({ default: m.Canvas3DBackdrop })),
-);
-const ProjectsDeck3D = lazy(() =>
-  import('./ProjectsDeck3D').then((m) => ({ default: m.ProjectsDeck3D })),
-);
-const SkillsSphere3D = lazy(() =>
-  import('./SkillsSphere3D').then((m) => ({ default: m.SkillsSphere3D })),
-);
+import { withViewTransition } from '../utils/viewTransition';
+import { THEME_TOKENS } from '../utils/themeTokens';
 
 interface PortfolioPreviewProps {
   data: PortfolioData;
@@ -45,15 +39,37 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function isHttp(value: string | null): value is string {
+  return Boolean(value && /^https?:\/\//i.test(value));
+}
+
+function hasFullCase(project: ProjectItem): boolean {
+  return Boolean(
+    (project.challenge || '').trim() ||
+      (project.process || '').trim() ||
+      (project.outcome || '').trim()
+  );
+}
+
+function splitList(value: string | undefined, limit?: number): string[] {
+  const items = (value || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return typeof limit === 'number' ? items.slice(0, limit) : items;
+}
+
 export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
   data,
   viewport = 'desktop',
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [caseStudyProject, setCaseStudyProject] = useState<ProjectItem | null>(null);
+  const [reelOpen, setReelOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [skillsMode, setSkillsMode] = useState<'3d' | 'matrix'>('3d');
-  const [projectsMode, setProjectsMode] = useState<'grid' | 'deck'>('deck');
+  const projectDialogRef = useRef<HTMLDivElement | null>(null);
   const [formState, setFormState] = useState<{
     name: string;
     email: string;
@@ -61,22 +77,18 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
     status: 'idle' | 'sending' | 'sent' | 'error';
   }>({ name: '', email: '', message: '', status: 'idle' });
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && activeProject) {
-        setActiveProject(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeProject]);
+  useFocusTrap({
+    open: Boolean(activeProject),
+    containerRef: projectDialogRef,
+    onClose: () => setActiveProject(null),
+  });
 
   const categories = useMemo(() => {
     const set = new Set<string>();
     data.projects.forEach((p) => {
       if (p.category.trim()) set.add(p.category.trim());
     });
-    return ['All', ...Array.from(set)];
+    return Array.from(set);
   }, [data.projects]);
 
   const filteredProjects = useMemo(() => {
@@ -84,32 +96,82 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
     return data.projects.filter((p) => p.category.trim() === selectedCategory);
   }, [data.projects, selectedCategory]);
 
-  const isSwiss = data.theme === 'swiss';
-  const isTerminal = data.theme === 'terminal';
+  const tokens = THEME_TOKENS[data.theme] ?? THEME_TOKENS.swiss;
+  const isMobile = viewport === 'mobile';
+  const isMonoTheme = tokens.isMono;
+  const displayFont = isMonoTheme ? 'var(--font-mono)' : 'var(--font-display)';
+  const bodyFont = 'var(--font-sans)';
+  const monoFont = 'var(--font-mono)';
 
-  const palette = {
-    root: isSwiss
-      ? 'bg-[#FAF8F5] text-[#18181B]'
-      : isTerminal
-        ? 'bg-[#070A0E] text-[#E4E4E7]'
-        : 'bg-[#0B0B0D] text-[#F5F2EB]',
-    nav: isSwiss
-      ? 'bg-[#FAF8F5] border-[#E5E0D8] text-[#18181B]'
-      : isTerminal
-        ? 'bg-[#070A0E] border-[#1F2937] text-[#E4E4E7]'
-        : 'bg-[#0B0B0D] border-[#27272A] text-[#F5F2EB]',
-    card: isSwiss
-      ? 'bg-white border-[#E5E0D8] hover:border-[#A8A29E]'
-      : isTerminal
-        ? 'bg-[#0E131B] border-[#1F2937] hover:border-[#374151]'
-        : 'bg-[#141417] border-[#27272A] hover:border-[#3F3F46]',
-    muted: isSwiss ? 'text-[#52525B]' : isTerminal ? 'text-[#A1A1AA]' : 'text-[#B5B0A6]',
-    pill: isSwiss
-      ? 'bg-[#FAF8F5] text-[#18181B] border-[#E5E0D8]'
-      : isTerminal
-        ? 'bg-[#070A0E] text-[#E4E4E7] border-[#1F2937] font-mono'
-        : 'bg-[#0B0B0D] text-[#F5F2EB] border-[#27272A]',
-    divider: isSwiss ? 'border-[#E5E0D8]' : isTerminal ? 'border-[#1F2937]' : 'border-[#27272A]',
+  const accent = safeAccentColor(data.accentColor, '#B33A1B');
+  const accentFg = getContrastForeground(accent);
+  const displayName = data.profile.name || 'Your Name';
+  const displayRole = data.profile.role || 'Your Role / Discipline';
+  const initials = getInitials(displayName);
+
+  const safeAvatarUrl = safeImageUrl(data.profile.avatarUrl);
+  const safeResumeUrl = safeUrl(data.profile.resumeUrl);
+  const safeGithub = safeUrl(data.socials.github);
+  const safeLinkedin = safeUrl(data.socials.linkedin);
+  const safeTwitter = safeUrl(data.socials.twitter);
+  const safeDribbble = safeUrl(data.socials.dribbble);
+  const safeWebsite = safeUrl(data.socials.website);
+  const safeBookingUrl = safeUrl(data.profile.bookingUrl);
+  const rawReelUrl = safeUrl(data.profile.reelUrl);
+  const safeReelUrl = isHttp(rawReelUrl) ? rawReelUrl : null;
+  const safeReelPosterUrl = safeImageUrl(data.profile.reelPosterUrl);
+  const avatarAlt = data.profile.avatarAlt?.trim() || displayName;
+
+  const clients = (data.clients ?? []).filter((c) => c.name.trim());
+  const press = (data.press ?? []).filter((p) => p.outlet.trim() || p.title.trim());
+  const showProof = clients.length > 0 || press.length > 0;
+
+  const hidden = new Set<PortfolioSectionId>(data.hiddenSections ?? []);
+  const showStats = !hidden.has('stats') && data.stats.length > 0;
+  const showProjects = !hidden.has('projects') && data.projects.length > 0;
+  const showSkills = !hidden.has('skills') && data.skills.length > 0;
+  const showExperience = !hidden.has('experience') && data.experience.length > 0;
+  const showEducation = !hidden.has('education') && data.education.length > 0;
+  const showCertifications = !hidden.has('certifications') && data.certifications.length > 0;
+  const showTestimonials = !hidden.has('testimonials') && data.testimonials.length > 0;
+  const showExperienceBlock = showExperience || showEducation || showCertifications;
+  const { reducedMotion } = useDeviceCapabilities();
+
+  const caseTheme: CaseStudyTheme = {
+    overlayBg: tokens.bg,
+    surface: tokens.surface,
+    border: tokens.border,
+    text: tokens.text,
+    muted: tokens.muted,
+    accent,
+    accentFg,
+    displayFont,
+    bodyFont,
+    monoFont,
+  };
+
+  const reelTheme: ReelTheme = {
+    overlayBg: tokens.bg,
+    surface: tokens.surface,
+    border: tokens.border,
+    text: tokens.text,
+    muted: tokens.muted,
+    accent,
+    bodyFont,
+    monoFont,
+  };
+
+  useSectionReveal(
+    rootRef,
+    `${data.theme}|${selectedCategory}|${filteredProjects.length}`,
+    { enabled: !reducedMotion }
+  );
+
+  const openCaseStudy = (project: ProjectItem) => {
+    withViewTransition(() => {
+      setActiveProject(null);
+      setCaseStudyProject(project);
+    });
   };
 
   const handleCopyEmail = async () => {
@@ -119,7 +181,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      // Clipboard blocked
+      // Clipboard access can be blocked by the browser.
     }
   };
 
@@ -128,7 +190,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
     const endpoint = (data.profile.contactFormEndpoint || '').trim();
     if (!endpoint) {
       if (data.profile.email) {
-        const subject = encodeURIComponent(`Portfolio Inquiry from ${formState.name || 'Visitor'}`);
+        const subject = encodeURIComponent(`Portfolio inquiry from ${formState.name || 'a visitor'}`);
         const body = encodeURIComponent(`${formState.message}\n\nReply to: ${formState.email}`);
         window.location.href = `mailto:${data.profile.email}?subject=${subject}&body=${body}`;
         setFormState((s) => ({ ...s, status: 'sent' }));
@@ -138,11 +200,16 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
     setFormState((s) => ({ ...s, status: 'sending' }));
     try {
-      const isUrl = endpoint.startsWith('http://') || endpoint.startsWith('https://');
+      const isUrl = /^https?:\/\//i.test(endpoint);
       const targetUrl = isUrl ? endpoint : 'https://api.web3forms.com/submit';
       const payload = isUrl
         ? { name: formState.name, email: formState.email, message: formState.message }
-        : { access_key: endpoint, name: formState.name, email: formState.email, message: formState.message };
+        : {
+            access_key: endpoint,
+            name: formState.name,
+            email: formState.email,
+            message: formState.message,
+          };
 
       const res = await fetch(targetUrl, {
         method: 'POST',
@@ -156,647 +223,1107 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
     }
   };
 
-  const accent = safeAccentColor(data.accentColor, '#D97706');
-  const accentFg = getContrastForeground(accent);
-  const displayName = data.profile.name || 'Your Name';
-  const displayRole = data.profile.role || 'Your Role / Discipline';
-  const safeGithub = safeUrl(data.socials.github);
-  const safeLinkedin = safeUrl(data.socials.linkedin);
-  const safeWebsite = safeUrl(data.socials.website);
-  const safeActiveLiveUrl = safeUrl(activeProject?.liveUrl);
-  const safeActiveRepoUrl = safeUrl(activeProject?.repoUrl);
+  const rootVars = {
+    '--pv-bg': tokens.bg,
+    '--pv-surface': tokens.surface,
+    '--pv-line': tokens.border,
+    '--pv-text': tokens.text,
+    '--pv-muted': tokens.muted,
+    '--pv-accent': accent,
+    '--pv-accent-fg': accentFg,
+    fontFamily: bodyFont,
+  } as React.CSSProperties;
+
+  const statusCopy =
+    formState.status === 'sending'
+      ? 'Sending...'
+      : formState.status === 'sent'
+        ? 'Message sent.'
+        : formState.status === 'error'
+          ? 'Could not send. Please use the email link instead.'
+          : '';
+
+  const inputClass =
+    'w-full border-b border-[color:var(--pv-line)] bg-transparent py-2.5 text-sm text-[var(--pv-text)] outline-none transition-colors focus:border-[color:var(--pv-accent)]';
 
   return (
     <div
-      className={`relative min-h-full transition-colors duration-200 ${palette.root} ${
-        viewport === 'mobile'
-          ? `mx-auto max-w-[390px] border-x ${palette.divider}`
-          : 'w-full'
+      ref={rootRef}
+      style={rootVars}
+      className={`relative min-h-full bg-[var(--pv-bg)] text-[var(--pv-text)] ${
+        isMobile ? 'mx-auto max-w-[390px] border-x border-[var(--pv-line)]' : 'w-full'
       }`}
     >
-      {/* Solid Editorial Navigation (R-10, R-24) */}
-      <nav
-        aria-label="Portfolio sections"
-        className={`sticky top-0 z-20 border-b ${palette.nav}`}
-      >
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3.5 sm:px-6">
-          <a
-            href="#preview-top"
-            className="flex items-center gap-2.5 text-sm font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2"
+      <EditorialIntroReveal
+        triggerKey={data.theme}
+        name={displayName}
+        role={displayRole}
+        bg={tokens.bg}
+        text={tokens.text}
+        muted={tokens.muted}
+        accent={accent}
+        border={tokens.border}
+        displayFont={displayFont}
+        monoFont={monoFont}
+        reducedMotion={reducedMotion}
+      />
+
+      <div aria-hidden={Boolean(activeProject || caseStudyProject) || undefined}>
+        <nav
+          aria-label="Portfolio sections"
+          className="sticky top-0 z-20 border-b border-[var(--pv-line)] bg-[var(--pv-bg)]"
+        >
+          <div
+            className={`mx-auto flex max-w-5xl items-center justify-between gap-3 ${
+              isMobile ? 'px-4 py-3' : 'px-5 py-3 sm:px-6'
+            }`}
           >
-            <span
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold"
-              style={{ backgroundColor: accent, color: accentFg }}
-            >
-              {getInitials(displayName)}
-            </span>
-            <span className={isTerminal ? 'font-mono' : 'font-editorial text-base'}>
-              {displayName}
-            </span>
-          </a>
-
-          <div className={`hidden items-center gap-5 text-xs font-medium sm:flex ${palette.muted}`}>
-            {data.projects.length > 0 && (
-              <a href="#work" className="transition hover:opacity-100">
-                Work
-              </a>
-            )}
-            {data.experience.length > 0 && (
-              <a href="#experience" className="transition hover:opacity-100">
-                Experience
-              </a>
-            )}
-            {data.skills.length > 0 && (
-              <a href="#skills" className="transition hover:opacity-100">
-                Skills
-              </a>
-            )}
-            <a href="#contact" className="transition hover:opacity-100">
-              Contact
+            <a href="#preview-top" className="flex min-w-0 items-center gap-2.5 text-sm">
+              <span
+                className="shrink-0 text-lg leading-none"
+                aria-hidden="true"
+                style={{ fontFamily: displayFont, color: accent }}
+              >
+                {initials}
+              </span>
+              <span
+                className="hidden h-3.5 w-px sm:block"
+                style={{ backgroundColor: tokens.border }}
+                aria-hidden="true"
+              />
+              <span className="truncate" style={{ fontFamily: displayFont }}>
+                {displayName}
+              </span>
             </a>
-          </div>
-        </div>
-      </nav>
 
-      {/* Hero Stage with Dedicated 3D WebGL Sculpture Column (Zero Text Overlap) */}
-      <section
-        id="preview-top"
-        className={`relative overflow-hidden border-b ${palette.divider}`}
-      >
-        <div className="relative z-10 mx-auto max-w-5xl px-5 py-12 sm:px-6 sm:py-16">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-            {data.profile.availability && (
-              <p
-                className="mb-4 inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold"
-                style={{
-                  borderColor: `${accent}66`,
-                  color: isSwiss ? '#18181B' : '#F5F2EB',
-                  backgroundColor: isSwiss ? '#FFFFFF' : '#141417',
-                }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: accent }}
-                  aria-hidden="true"
-                />
-                {data.profile.availability}
-              </p>
-            )}
-
-            <p className={`mb-2 text-xs font-semibold uppercase tracking-widest ${palette.muted}`}>
-              {displayRole}
-            </p>
-
-            <h2
-              className={`text-3xl font-bold tracking-tight sm:text-5xl sm:leading-[1.1] ${
-                isTerminal ? 'font-mono' : 'font-editorial'
-              }`}
-            >
-              {data.profile.headline || 'Add a headline in the Data Sheet to introduce your work.'}
-            </h2>
-
-            {data.profile.tagline && (
-              <p className={`mt-4 text-base leading-relaxed sm:text-lg ${palette.muted}`}>
-                {data.profile.tagline}
-              </p>
-            )}
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {data.projects.length > 0 && (
-                <a
-                  href="#work"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2"
-                  style={{ backgroundColor: accent, color: accentFg }}
-                >
-                  Explore Selected Work
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            {!isMobile && (
+              <div className="flex items-center gap-x-5 text-[13px] text-[var(--pv-muted)]">
+                {showProjects && (
+                  <a href="#work" className="underline-offset-4 hover:text-[var(--pv-text)] hover:underline">
+                    Work
+                  </a>
+                )}
+                {showExperienceBlock && (
+                  <a href="#experience" className="underline-offset-4 hover:text-[var(--pv-text)] hover:underline">
+                    Experience
+                  </a>
+                )}
+                {showSkills && (
+                  <a href="#skills" className="underline-offset-4 hover:text-[var(--pv-text)] hover:underline">
+                    Skills
+                  </a>
+                )}
+                {showProof && (
+                  <a href="#proof" className="underline-offset-4 hover:text-[var(--pv-text)] hover:underline">
+                    Clients
+                  </a>
+                )}
+                <a href="#contact" className="underline-offset-4 hover:text-[var(--pv-text)] hover:underline">
+                  Contact
                 </a>
-              )}
-              {data.profile.email && (
-                <a
-                  href={`mailto:${data.profile.email}`}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold transition ${palette.card}`}
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                  Contact {displayName.split(' ')[0]}
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => openPrintableResume(data)}
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition ${palette.card}`}
-              >
-                <FileDown className="h-4 w-4" aria-hidden="true" />
-                PDF Resume
-              </button>
-            </div>
-
-            {data.profile.location && (
-              <p className={`mt-6 flex items-center gap-1.5 text-xs ${palette.muted}`}>
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {data.profile.location}
-              </p>
+              </div>
             )}
-            </div>
-
-            <div className="relative h-[260px] w-full sm:h-[320px] lg:col-span-5">
-              <Suspense fallback={null}>
-                <Canvas3DBackdrop accentColor={accent} isLight={isSwiss} />
-              </Suspense>
-            </div>
           </div>
+        </nav>
 
-          {data.stats.length > 0 && (
-            <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {data.stats.map((st) => (
-                <div
-                  key={st.id}
-                  className={`rounded-lg border p-4 ${palette.card}`}
+        <section id="preview-top" className="border-b border-[var(--pv-line)]">
+          <div className={`mx-auto max-w-5xl ${isMobile ? 'px-4 py-8' : 'px-5 py-12 sm:px-6 sm:py-16'}`}>
+            <div className={`grid grid-cols-1 items-center ${isMobile ? 'gap-6' : 'gap-8 lg:grid-cols-12'}`}>
+              <div className={isMobile ? '' : 'lg:col-span-7 lg:pr-4'}>
+                {data.profile.availability && (
+                  <p
+                    className="mb-5 text-xs text-[var(--pv-accent)]"
+                    style={{ fontFamily: monoFont }}
+                  >
+                    {data.profile.availability}
+                  </p>
+                )}
+                <p
+                  className="mb-4 text-[13px] text-[var(--pv-accent)]"
+                  style={{ fontFamily: monoFont }}
                 >
-                  <p className="font-editorial text-2xl font-bold tabular-nums">{st.value}</p>
-                  <p className={`mt-1 text-xs ${palette.muted}`}>{st.label}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* About / Bio */}
-      {data.profile.bio && (
-        <section className={`border-b ${palette.divider}`}>
-          <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
-            <h3 className={`mb-3 text-xs font-bold uppercase tracking-widest ${palette.muted}`}>
-              About
-            </h3>
-            <p className="max-w-3xl text-base leading-relaxed">{data.profile.bio}</p>
-          </div>
-        </section>
-      )}
-
-      {/* Selected Work (Three.js 3D Stage + Grid) */}
-      {data.projects.length > 0 && (
-        <section id="work" className={`border-b ${palette.divider}`}>
-          <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-editorial text-2xl font-bold tracking-tight">Selected Work</h3>
-                <p className={`mt-1 text-xs ${palette.muted}`}>
-                  Switch between the interactive Three.js stage and the full project index
+                  {displayRole}
                 </p>
+                <h2
+                  className={
+                    isMobile
+                      ? 'text-balance text-[2.25rem] leading-[1.06]'
+                      : 'text-balance text-[2.6rem] leading-[1.05] sm:text-[3.5rem] lg:text-[4rem]'
+                  }
+                  style={{ fontFamily: displayFont, fontWeight: 400 }}
+                >
+                  {data.profile.headline || `Hi, I'm ${displayName}.`}
+                </h2>
+                {data.profile.tagline && (
+                  <p
+                    className={
+                      isMobile
+                        ? 'mt-5 max-w-[40ch] text-sm leading-relaxed text-[var(--pv-muted)]'
+                        : 'mt-5 max-w-[48ch] text-base leading-relaxed text-[var(--pv-muted)] sm:text-lg'
+                    }
+                  >
+                    {data.profile.tagline}
+                  </p>
+                )}
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+                  {showProjects && (
+                    <a
+                      href="#work"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] px-4 py-2 text-sm font-medium"
+                      style={{ backgroundColor: accent, color: accentFg }}
+                    >
+                      View work
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openPrintableResume(data)}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 bg-transparent px-0 text-sm underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                    style={{ color: tokens.text }}
+                  >
+                    <FileDown className="h-4 w-4" aria-hidden="true" />
+                    Save resume
+                  </button>
+                  {isHttp(safeBookingUrl) && (
+                    <a
+                      href={safeBookingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 text-sm underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                      style={{ color: tokens.text }}
+                    >
+                      <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                      Book a call
+                    </a>
+                  )}
+                  {safeReelUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setReelOpen(true)}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 bg-transparent px-0 text-sm underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                      style={{ color: tokens.text }}
+                    >
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      Watch reel
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--pv-muted)]"
+                  style={{ fontFamily: monoFont }}
+                >
+                  {data.profile.location && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                      {data.profile.location}
+                    </span>
+                  )}
+                  {isHttp(safeGithub) && (
+                    <a href={safeGithub} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                      GitHub
+                    </a>
+                  )}
+                  {isHttp(safeLinkedin) && (
+                    <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                      LinkedIn
+                    </a>
+                  )}
+                  {isHttp(safeTwitter) && (
+                    <a href={safeTwitter} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                      X
+                    </a>
+                  )}
+                  {isHttp(safeDribbble) && (
+                    <a href={safeDribbble} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                      Dribbble
+                    </a>
+                  )}
+                  {isHttp(safeWebsite) && (
+                    <a href={safeWebsite} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                      Website
+                    </a>
+                  )}
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={isMobile ? '' : 'lg:col-span-5'}>
                 <div
-                  role="tablist"
-                  aria-label="Project layout mode"
-                  className={`inline-flex rounded-md border p-0.5 ${palette.pill}`}
+                  className="relative w-full overflow-hidden rounded-[2px] border border-[var(--pv-line)] bg-[var(--pv-surface)]"
+                  style={isMobile ? { aspectRatio: '4 / 3' } : { height: '380px' }}
                 >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={projectsMode === 'deck'}
-                    onClick={() => setProjectsMode('deck')}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold sm:min-h-[32px] ${
-                      projectsMode === 'deck' ? '' : palette.muted
-                    }`}
-                    style={projectsMode === 'deck' ? { backgroundColor: accent, color: accentFg } : undefined}
-                  >
-                    <GalleryHorizontalEnd className="h-3.5 w-3.5" aria-hidden="true" />
-                    3D Stage
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={projectsMode === 'grid'}
-                    onClick={() => setProjectsMode('grid')}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold sm:min-h-[32px] ${
-                      projectsMode === 'grid' ? '' : palette.muted
-                    }`}
-                    style={projectsMode === 'grid' ? { backgroundColor: accent, color: accentFg } : undefined}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                    Grid
-                  </button>
+                  {safeAvatarUrl ? (
+                    <img
+                      src={safeAvatarUrl}
+                      alt={avatarAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col justify-between p-5 sm:p-6">
+                      <span
+                        className="text-[11px] text-[var(--pv-muted)]"
+                        style={{ fontFamily: monoFont }}
+                      >
+                        {data.profile.location || 'Portfolio'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[5.5rem] leading-none sm:text-[7rem]"
+                        style={{ fontFamily: displayFont, color: accent }}
+                      >
+                        {initials}
+                      </span>
+                      <div className="border-t border-[var(--pv-line)] pt-3">
+                        <p className="text-xl leading-tight" style={{ fontFamily: displayFont }}>
+                          {displayName}
+                        </p>
+                        <p
+                          className="mt-0.5 text-[11px] text-[var(--pv-muted)]"
+                          style={{ fontFamily: monoFont }}
+                        >
+                          {displayRole}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {categories.length > 1 && (
-              <div className="mb-6 flex flex-wrap gap-1.5">
-                {categories.map((cat) => {
-                  const active = selectedCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`min-h-[44px] cursor-pointer rounded-md border px-3 py-1.5 text-xs font-semibold transition sm:min-h-[32px] ${
-                        active ? 'border-transparent' : palette.pill
-                      }`}
-                      style={active ? { backgroundColor: accent, color: accentFg } : undefined}
+            {showStats && (
+              <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-[var(--pv-line)] pt-6 sm:grid-cols-4">
+                {data.stats.map((stat) => (
+                  <div key={stat.id}>
+                    <dt
+                      className="text-[11px] text-[var(--pv-muted)]"
+                      style={{ fontFamily: monoFont }}
                     >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {projectsMode === 'deck' ? (
-              <Suspense
-                fallback={
-                  <div className={`h-[260px] rounded-xl border ${palette.card}`} />
-                }
-              >
-                <ProjectsDeck3D
-                  projects={filteredProjects}
-                  accentColor={accent}
-                  isLight={isSwiss}
-                  onInspect={setActiveProject}
-                />
-              </Suspense>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {filteredProjects.map((proj) => (
-                  <article
-                    key={proj.id}
-                    className={`flex flex-col justify-between rounded-xl border p-5 transition ${palette.card}`}
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className={`text-[11px] font-semibold uppercase tracking-wider ${palette.muted}`}>
-                          {proj.category || 'Project'}
-                        </span>
-                      </div>
-                      <h4 className="font-editorial text-xl font-bold tracking-tight">
-                        {proj.title}
-                      </h4>
-                      <p className={`mt-2 text-xs leading-relaxed ${palette.muted}`}>
-                        {proj.summary}
-                      </p>
-                      {proj.impact && (
-                        <p className="mt-2.5 text-xs font-semibold" style={{ color: accent }}>
-                          {proj.impact}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-inherit">
-                      <span className={`text-[11px] ${palette.muted}`}>{proj.tech}</span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveProject(proj)}
-                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline sm:min-h-[32px]"
-                        style={{ color: accent }}
-                      >
-                        Case Study
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Skills Constellation (Three.js 3D Sphere + Matrix) */}
-      {data.skills.length > 0 && (
-        <section id="skills" className={`border-b ${palette.divider}`}>
-          <div className="mx-auto max-w-5xl px-5 py-12 sm:px-6">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-editorial text-2xl font-bold tracking-tight">
-                Technical Capabilities
-              </h3>
-              <div
-                role="tablist"
-                aria-label="Skills view mode"
-                className={`inline-flex rounded-md border p-0.5 ${palette.pill}`}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={skillsMode === '3d'}
-                  onClick={() => setSkillsMode('3d')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold sm:min-h-[32px] ${
-                    skillsMode === '3d' ? '' : palette.muted
-                  }`}
-                  style={skillsMode === '3d' ? { backgroundColor: accent, color: accentFg } : undefined}
-                >
-                  <Orbit className="h-3.5 w-3.5" aria-hidden="true" />
-                  3D Lattice
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={skillsMode === 'matrix'}
-                  onClick={() => setSkillsMode('matrix')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold sm:min-h-[32px] ${
-                    skillsMode === 'matrix' ? '' : palette.muted
-                  }`}
-                  style={skillsMode === 'matrix' ? { backgroundColor: accent, color: accentFg } : undefined}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                  Matrix
-                </button>
-              </div>
-            </div>
-
-            {skillsMode === '3d' ? (
-              <Suspense
-                fallback={
-                  <div className={`h-[340px] rounded-xl border ${palette.card}`} />
-                }
-              >
-                <SkillsSphere3D skills={data.skills} accentColor={accent} isLight={isSwiss} />
-              </Suspense>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.skills.map((grp) => (
-                  <div key={grp.id} className={`rounded-xl border p-4 ${palette.card}`}>
-                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: accent }}>
-                      {grp.category}
-                    </h4>
-                    <p className={`text-xs leading-relaxed ${palette.muted}`}>{grp.items}</p>
+                      {stat.label}
+                    </dt>
+                    <dd
+                      className="mt-1.5 text-[2rem] leading-none tabular-nums"
+                      style={{ fontFamily: displayFont }}
+                    >
+                      {stat.value}
+                    </dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             )}
           </div>
         </section>
-      )}
 
-      {/* Experience & Education */}
-      {(data.experience.length > 0 || data.education.length > 0 || data.certifications.length > 0) && (
-        <section id="experience" className={`border-b ${palette.divider}`}>
-          <div className="mx-auto max-w-5xl space-y-10 px-5 py-12 sm:px-6">
-            {data.experience.length > 0 && (
-              <div>
-                <h3 className="font-editorial mb-6 text-2xl font-bold tracking-tight">
-                  Experience
-                </h3>
-                <div className="space-y-4">
-                  {data.experience.map((exp) => (
-                    <div key={exp.id} className={`rounded-xl border p-5 ${palette.card}`}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <div>
-                          <h4 className="text-base font-bold">{exp.role}</h4>
-                          <p className="text-xs font-semibold" style={{ color: accent }}>
-                            {exp.company}
-                          </p>
-                        </div>
-                        <p className={`text-xs tabular-nums ${palette.muted}`}>
-                          {exp.period}
-                          {exp.location ? ` | ${exp.location}` : ''}
-                        </p>
-                      </div>
-                      {exp.highlights && (
-                        <ul className={`mt-3 list-disc space-y-1.5 pl-4 text-xs leading-relaxed ${palette.muted}`}>
-                          {exp.highlights
-                            .split('\n')
-                            .map((line) => line.trim())
-                            .filter(Boolean)
-                            .map((line, i) => (
-                              <li key={i}>{line}</li>
-                            ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {data.education.length > 0 && (
-              <div>
-                <h3 className="mb-4 flex items-center gap-2 font-editorial text-xl font-bold">
-                  <GraduationCap className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
-                  Education
-                </h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.education.map((edu) => (
-                    <div key={edu.id} className={`rounded-xl border p-4 ${palette.card}`}>
-                      <p className="text-sm font-bold">{edu.degree}</p>
-                      <p className={`mt-0.5 text-xs ${palette.muted}`}>
-                        {edu.school} ({edu.period})
-                      </p>
-                      {edu.details && (
-                        <p className={`mt-2 text-xs ${palette.muted}`}>{edu.details}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {data.certifications.length > 0 && (
-              <div>
-                <h3 className="mb-4 flex items-center gap-2 font-editorial text-xl font-bold">
-                  <Award className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
-                  Certifications
-                </h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.certifications.map((cert) => (
-                    <div key={cert.id} className={`rounded-xl border p-4 ${palette.card}`}>
-                      <p className="text-sm font-bold">{cert.name}</p>
-                      <p className={`mt-0.5 text-xs ${palette.muted}`}>
-                        {cert.issuer} ({cert.year})
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Contact Footer & Interactive Form */}
-      <footer id="contact" className="mx-auto max-w-5xl px-5 py-12 sm:px-6 space-y-8">
-        <div className={`rounded-2xl border p-6 sm:p-8 ${palette.card}`}>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-            <div className="md:col-span-5 space-y-3">
-              <h3 className="font-editorial text-2xl font-bold tracking-tight">Get in Touch</h3>
-              <p className={`text-xs leading-relaxed ${palette.muted}`}>
-                Send a message directly or reach out via email and social channels below.
+        {data.profile.bio && (
+          <section className="reveal border-b border-[var(--pv-line)]">
+            <div
+              className={`mx-auto grid max-w-5xl grid-cols-1 gap-4 px-5 py-14 sm:px-6 sm:py-16 ${
+                isMobile ? '' : 'md:grid-cols-12 md:gap-8'
+              }`}
+            >
+              <h3
+                className={`text-sm text-[var(--pv-muted)] ${isMobile ? '' : 'md:col-span-3'}`}
+                style={{ fontFamily: monoFont }}
+              >
+                About
+              </h3>
+              <p
+                className={`max-w-[62ch] whitespace-pre-line text-lg leading-[1.7] sm:text-xl ${
+                  isMobile ? '' : 'md:col-span-9'
+                }`}
+              >
+                {data.profile.bio}
               </p>
-              {data.profile.email && (
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold ${palette.pill}`}
+            </div>
+          </section>
+        )}
+
+        {showProof && (
+          <section id="proof" className="reveal border-b border-[var(--pv-line)]">
+            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+              {clients.length > 0 && (
+                <div
+                  className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
                 >
-                  {copiedEmail ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {copiedEmail ? 'Copied Email' : data.profile.email}
-                </button>
+                  <div className={isMobile ? '' : 'md:col-span-3'}>
+                    <h3 className="text-2xl leading-tight" style={{ fontFamily: displayFont, fontWeight: 400 }}>
+                      Clients &amp; collaborators
+                    </h3>
+                    <p className="mt-2 max-w-[26ch] text-xs leading-relaxed text-[var(--pv-muted)]">
+                      Teams and studios I have worked with.
+                    </p>
+                  </div>
+                  <ul
+                    className={`grid grid-cols-1 gap-x-8 sm:grid-cols-2 ${
+                      isMobile ? '' : 'md:col-span-9'
+                    }`}
+                  >
+                    {clients.map((client) => {
+                      const safeClientUrl = safeUrl(client.url);
+                      return (
+                        <li
+                          key={client.id}
+                          className="border-t border-[var(--pv-line)] py-3.5 text-lg"
+                          style={{ fontFamily: displayFont }}
+                        >
+                          {isHttp(safeClientUrl) ? (
+                            <a
+                              href={safeClientUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex w-full items-center justify-between gap-3 underline-offset-4 hover:underline"
+                            >
+                              {client.name}
+                              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: accent }} />
+                            </a>
+                          ) : (
+                            client.name
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {press.length > 0 && (
+                <div className={clients.length > 0 ? 'mt-12' : ''}>
+                  <div className="flex items-baseline justify-between gap-4 border-b border-[var(--pv-line)] pb-3">
+                    <h3 className="text-2xl leading-tight" style={{ fontFamily: displayFont, fontWeight: 400 }}>
+                      Press &amp; recognition
+                    </h3>
+                    <span
+                      className="text-[11px] text-[var(--pv-muted)]"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      {press.length} {press.length === 1 ? 'mention' : 'mentions'}
+                    </span>
+                  </div>
+                  <ul>
+                    {press.map((item) => {
+                      const safePressUrl = safeUrl(item.url);
+                      return (
+                        <li
+                          key={item.id}
+                          className={`grid grid-cols-1 gap-x-6 gap-y-1 border-b border-[var(--pv-line)] py-4 ${
+                            isMobile ? '' : 'sm:grid-cols-12'
+                          }`}
+                        >
+                          <p
+                            className="text-xs text-[var(--pv-muted)] sm:col-span-3"
+                            style={{ fontFamily: monoFont }}
+                          >
+                            {item.outlet}
+                            {item.year ? `, ${item.year}` : ''}
+                          </p>
+                          <p
+                            className="text-base leading-snug sm:col-span-9"
+                            style={{ fontFamily: displayFont }}
+                          >
+                            {isHttp(safePressUrl) ? (
+                              <a
+                                href={safePressUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-baseline gap-1.5 underline-offset-4 hover:underline"
+                              >
+                                {item.title}
+                                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" style={{ color: accent }} />
+                              </a>
+                            ) : (
+                              item.title
+                            )}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               )}
             </div>
+          </section>
+        )}
 
-            <form onSubmit={handleContactSubmit} className="md:col-span-7 space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  required
-                  aria-label="Your Name"
-                  placeholder="Your Name"
-                  value={formState.name}
-                  onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
-                  className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none ${palette.pill}`}
-                />
-                <input
-                  required
-                  type="email"
-                  aria-label="Your Email"
-                  placeholder="Your Email"
-                  value={formState.email}
-                  onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
-                  className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none ${palette.pill}`}
-                />
-              </div>
-              <textarea
-                required
-                rows={3}
-                aria-label="Project or opportunity message"
-                placeholder="Tell me about your project or opportunity..."
-                value={formState.message}
-                onChange={(e) => setFormState((s) => ({ ...s, message: e.target.value }))}
-                className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none ${palette.pill}`}
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={formState.status === 'sending'}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition hover:opacity-90 disabled:opacity-60"
-                  style={{ backgroundColor: accent, color: accentFg }}
+        {showProjects && (
+          <section id="work" className="reveal border-b border-[var(--pv-line)]">
+            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <h3
+                  className="text-3xl leading-none sm:text-4xl"
+                  style={{ fontFamily: displayFont, fontWeight: 400 }}
                 >
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  {formState.status === 'sending' ? 'Sending...' : 'Send Message'}
-                </button>
-                {formState.status === 'sent' && (
-                  <span className="text-xs font-medium text-emerald-500">
-                    {data.profile.contactFormEndpoint ? 'Message sent!' : 'Opened email draft.'}
-                  </span>
-                )}
-                {formState.status === 'error' && (
-                  <span className="text-xs font-medium text-rose-400">
-                    Delivery failed — try copying the email.
-                  </span>
+                  Selected work
+                </h3>
+                {categories.length > 1 && (
+                  <div
+                    className="flex flex-wrap items-center gap-x-5 gap-y-1"
+                    role="group"
+                    aria-label="Filter projects by category"
+                  >
+                    {['All', ...categories].map((cat) => {
+                      const active = selectedCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat)}
+                          aria-pressed={active}
+                          className="min-h-[36px] cursor-pointer bg-transparent px-0 pb-1 text-xs transition-opacity hover:opacity-70 sm:min-h-[30px]"
+                          style={{
+                            borderBottom: `2px solid ${active ? accent : 'transparent'}`,
+                            color: active ? tokens.text : tokens.muted,
+                          }}
+                        >
+                          {cat}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
-            </form>
+
+              {filteredProjects.length === 0 ? (
+                <p className="border-t border-[var(--pv-line)] pt-5 text-sm text-[var(--pv-muted)]">
+                  No projects in this category yet.
+                </p>
+              ) : (
+                <div
+                  className={`grid grid-cols-1 gap-x-8 gap-y-12 ${
+                    isMobile ? '' : 'md:grid-cols-2'
+                  }`}
+                >
+                  {filteredProjects.map((project, idx) => {
+                    const coverUrl = safeImageUrl(project.imageUrl);
+                    const tags = splitList(project.tech, 5);
+                    return (
+                      <article key={project.id} className="flex flex-col text-left">
+                        <div
+                          className="flex items-center justify-between gap-3 border-t border-[var(--pv-line)] pt-3 text-[11px]"
+                          style={{ fontFamily: monoFont }}
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5" style={{ color: accent }}>
+                            <span className="tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
+                            <span aria-hidden="true" style={{ color: tokens.border }}>/</span>
+                            <span className="truncate">{project.category || 'Project'}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setActiveProject(project)}
+                            aria-label={`Open project details: ${project.title}`}
+                            className="min-h-[32px] shrink-0 cursor-pointer bg-transparent px-0 underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                            style={{ color: accent }}
+                          >
+                            {hasFullCase(project) ? 'Case study' : 'Details'}
+                          </button>
+                        </div>
+
+                        {coverUrl && (
+                          <div className="mt-4 overflow-hidden rounded-[1px] border border-[var(--pv-line)]">
+                            <img
+                              src={coverUrl}
+                              alt={project.imageAlt?.trim() || project.title || 'Project preview'}
+                              loading="lazy"
+                              decoding="async"
+                              className="aspect-[16/10] w-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div className={coverUrl ? 'mt-4' : 'mt-6'}>
+                          <h4
+                            className={isMobile ? 'text-[1.8rem] leading-[1.12]' : 'text-[2rem] leading-[1.12]'}
+                            style={{ fontFamily: displayFont, fontWeight: 400 }}
+                          >
+                            {project.title}
+                          </h4>
+                          <p className="mt-2.5 max-w-[52ch] text-sm leading-relaxed text-[var(--pv-muted)]">
+                            {project.summary}
+                          </p>
+                          {project.impact && (
+                            <p className="mt-3 text-sm leading-relaxed" style={{ color: accent }}>
+                              {project.impact}
+                            </p>
+                          )}
+                          {tags.length > 0 && (
+                            <p
+                              className="mt-4 border-t border-[var(--pv-line)] pt-3 text-[11px] leading-relaxed text-[var(--pv-muted)]"
+                              style={{ fontFamily: monoFont }}
+                            >
+                              {tags.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showSkills && (
+          <section id="skills" className="reveal border-b border-[var(--pv-line)]">
+            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+              <div
+                className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
+              >
+                <div className={isMobile ? '' : 'md:col-span-3'}>
+                  <h3
+                    className="text-3xl leading-none sm:text-4xl"
+                    style={{ fontFamily: displayFont, fontWeight: 400 }}
+                  >
+                    Skills
+                  </h3>
+                  <p className="mt-2 max-w-[24ch] text-xs leading-relaxed text-[var(--pv-muted)]">
+                    Tools and practices I reach for most.
+                  </p>
+                </div>
+                <div className={isMobile ? '' : 'md:col-span-9'}>
+                  {data.skills.map((group) => (
+                    <div
+                      key={group.id}
+                      className="grid grid-cols-1 gap-1.5 border-t border-[var(--pv-line)] py-4 first:border-t-0 first:pt-0 sm:grid-cols-12 sm:gap-4"
+                    >
+                      <p
+                        className="text-sm sm:col-span-4"
+                        style={{ color: accent, fontFamily: monoFont }}
+                      >
+                        {group.category}
+                      </p>
+                      <p className="text-sm leading-relaxed sm:col-span-8">
+                        {splitList(group.items).join(', ')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showExperienceBlock && (
+          <section id="experience" className="reveal border-b border-[var(--pv-line)]">
+            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+              <div
+                className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
+              >
+                <div className={isMobile ? '' : 'md:col-span-3'}>
+                  <h3
+                    className="text-3xl leading-none sm:text-4xl"
+                    style={{ fontFamily: displayFont, fontWeight: 400 }}
+                  >
+                    Experience
+                  </h3>
+                  <p className="mt-2 max-w-[24ch] text-xs leading-relaxed text-[var(--pv-muted)]">
+                    Where I have worked and what I studied.
+                  </p>
+                </div>
+
+                <div className={isMobile ? '' : 'md:col-span-9'}>
+                  {showExperience && (
+                    <div>
+                      {data.experience.map((exp) => (
+                        <div
+                          key={exp.id}
+                          className="border-t border-[var(--pv-line)] py-6 first:border-t-0 first:pt-0"
+                        >
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                            <div>
+                              <h4
+                                className="text-xl leading-tight"
+                                style={{ fontFamily: displayFont, fontWeight: 400 }}
+                              >
+                                {exp.role}
+                              </h4>
+                              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                <span>{exp.company}</span>
+                                {exp.location && (
+                                  <>
+                                    <span aria-hidden="true" style={{ color: tokens.border }}>
+                                      /
+                                    </span>
+                                    <span className="text-[var(--pv-muted)]">{exp.location}</span>
+                                  </>
+                                )}
+                              </p>
+                            </div>
+                            <span
+                              className="text-[11px] text-[var(--pv-muted)]"
+                              style={{ fontFamily: monoFont }}
+                            >
+                              {exp.period}
+                            </span>
+                          </div>
+                          {exp.highlights && (
+                            <ul className="mt-3 space-y-1.5">
+                              {exp.highlights
+                                .split('\n')
+                                .map((line) => line.trim())
+                                .filter(Boolean)
+                                .map((line, i) => (
+                                  <li
+                                    key={i}
+                                    className="flex gap-3 text-sm leading-relaxed text-[var(--pv-muted)]"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className="mt-[0.55rem] h-px w-2.5 shrink-0"
+                                      style={{ backgroundColor: tokens.border }}
+                                    />
+                                    <span>{line}</span>
+                                  </li>
+                                ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(showEducation || showCertifications) && (
+                    <div
+                      className={`grid grid-cols-1 gap-8 sm:grid-cols-2 ${
+                        showExperience ? 'mt-10 border-t border-[var(--pv-line)] pt-8' : ''
+                      }`}
+                    >
+                      {showEducation && (
+                        <div>
+                          <h4
+                            className="mb-4 text-[11px] text-[var(--pv-muted)]"
+                            style={{ fontFamily: monoFont }}
+                          >
+                            Education
+                          </h4>
+                          <div className="space-y-5">
+                            {data.education.map((ed) => (
+                              <div key={ed.id}>
+                                <h5 className="text-lg leading-tight" style={{ fontFamily: displayFont, fontWeight: 400 }}>
+                                  {ed.degree}
+                                </h5>
+                                <p className="mt-1.5 text-xs text-[var(--pv-muted)]">
+                                  {ed.school}
+                                  {ed.period ? `, ${ed.period}` : ''}
+                                </p>
+                                {ed.details && (
+                                  <p className="mt-2 text-sm leading-relaxed text-[var(--pv-muted)]">
+                                    {ed.details}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {showCertifications && (
+                        <div>
+                          <h4
+                            className="mb-4 text-[11px] text-[var(--pv-muted)]"
+                            style={{ fontFamily: monoFont }}
+                          >
+                            Certifications
+                          </h4>
+                          <div className="space-y-5">
+                            {data.certifications.map((cert) => {
+                              const safeCertUrl = safeUrl(cert.url);
+                              return (
+                                <div key={cert.id}>
+                                  <h5 className="text-lg leading-tight" style={{ fontFamily: displayFont, fontWeight: 400 }}>
+                                    {cert.name}
+                                  </h5>
+                                  <p className="mt-1.5 text-xs text-[var(--pv-muted)]">
+                                    {cert.issuer}
+                                    {cert.year ? `, ${cert.year}` : ''}
+                                  </p>
+                                  {isHttp(safeCertUrl) && (
+                                    <a
+                                      href={safeCertUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="mt-2 inline-flex items-center gap-1 text-xs underline decoration-1 underline-offset-4"
+                                      style={{ color: accent }}
+                                    >
+                                      Verify credential
+                                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                                    </a>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showTestimonials && (
+          <section className="reveal border-b border-[var(--pv-line)]">
+            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+              <div
+                className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
+              >
+                <div className={isMobile ? '' : 'md:col-span-3'}>
+                  <h3
+                    className="text-3xl leading-none sm:text-4xl"
+                    style={{ fontFamily: displayFont, fontWeight: 400 }}
+                  >
+                    In their words
+                  </h3>
+                </div>
+                <div
+                  className={`grid grid-cols-1 gap-x-8 gap-y-8 ${
+                    isMobile ? '' : 'md:col-span-9 sm:grid-cols-2'
+                  }`}
+                >
+                  {data.testimonials.map((item) => (
+                    <blockquote
+                      key={item.id}
+                      className="border-t border-[var(--pv-line)] pt-4"
+                    >
+                      <p
+                        className="text-lg leading-[1.55]"
+                        style={{ fontFamily: displayFont, fontWeight: 400 }}
+                      >
+                        {item.quote}
+                      </p>
+                      <footer
+                        className="mt-4 text-[11px] text-[var(--pv-muted)]"
+                        style={{ fontFamily: monoFont }}
+                      >
+                        {item.author}
+                        {item.role ? `, ${item.role}` : ''}
+                      </footer>
+                    </blockquote>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <footer id="contact" className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-20">
+          <div className="reveal border-t border-[var(--pv-line)] pt-8 sm:pt-10">
+            <div
+              className={`grid grid-cols-1 gap-10 ${isMobile ? '' : 'md:grid-cols-12 md:gap-12'}`}
+            >
+              <div className={isMobile ? '' : 'md:col-span-5'}>
+                <h3
+                  className="text-4xl leading-[1.02] sm:text-5xl"
+                  style={{ fontFamily: displayFont, fontWeight: 400 }}
+                >
+                  Say hello.
+                </h3>
+                <p className="mt-4 max-w-[36ch] text-sm leading-relaxed text-[var(--pv-muted)]">
+                  Tell me what you are building and when you need it. I read every note that comes
+                  through.
+                </p>
+
+                {data.profile.email && (
+                  <div className="mt-7">
+                    <p
+                      className="text-[11px] text-[var(--pv-muted)]"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      Email
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="mt-1 inline-flex min-h-[40px] cursor-pointer items-center gap-2 bg-transparent px-0 text-left text-base underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                      style={{ color: tokens.text }}
+                      title="Copy email address"
+                    >
+                      {data.profile.email}
+                      {copiedEmail ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                    <span className="sr-only" role="status" aria-live="polite">
+                      {copiedEmail ? 'Email address copied' : ''}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+                  {isHttp(safeBookingUrl) && (
+                    <a
+                      href={safeBookingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                      style={{ color: accent }}
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                      Book a call
+                    </a>
+                  )}
+                  {isHttp(safeResumeUrl) && (
+                    <a
+                      href={safeResumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 text-[var(--pv-muted)] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                    >
+                      <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      Resume
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={handleContactSubmit} className={`space-y-5 ${isMobile ? '' : 'md:col-span-7'}`}>
+                <div className={`grid grid-cols-1 gap-5 ${isMobile ? '' : 'sm:grid-cols-2'}`}>
+                  <label className="block">
+                    <span
+                      className="text-[11px] text-[var(--pv-muted)]"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      Name
+                    </span>
+                    <input
+                      required
+                      placeholder="Your name"
+                      value={formState.name}
+                      onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
+                      autoComplete="name"
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block">
+                    <span
+                      className="text-[11px] text-[var(--pv-muted)]"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      Email
+                    </span>
+                    <input
+                      required
+                      type="email"
+                      placeholder="you@example.com"
+                      value={formState.email}
+                      onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
+                      autoComplete="email"
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+                <label className="block">
+                  <span
+                    className="text-[11px] text-[var(--pv-muted)]"
+                    style={{ fontFamily: monoFont }}
+                  >
+                    Message
+                  </span>
+                  <textarea
+                    required
+                    rows={4}
+                    placeholder="A few lines about the project, timeline, and budget."
+                    value={formState.message}
+                    onChange={(e) => setFormState((s) => ({ ...s, message: e.target.value }))}
+                    className={`${inputClass} resize-y`}
+                  />
+                </label>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={formState.status === 'sending'}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[2px] px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
+                    style={{ backgroundColor: accent, color: accentFg }}
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    {formState.status === 'sending' ? 'Sending...' : 'Send message'}
+                  </button>
+                  <span
+                    className="min-h-[1rem] text-xs text-[var(--pv-muted)]"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {statusCopy}
+                  </span>
+                </div>
+              </form>
+            </div>
+
+            <div className="mt-12 flex flex-col gap-3 border-t border-[var(--pv-line)] pt-5 text-[11px] text-[var(--pv-muted)] sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                &copy; {new Date().getFullYear()} {displayName}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                {isHttp(safeGithub) && (
+                  <a href={safeGithub} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+                    <Github className="h-3 w-3" aria-hidden="true" />
+                    GitHub
+                  </a>
+                )}
+                {isHttp(safeLinkedin) && (
+                  <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+                    <Linkedin className="h-3 w-3" aria-hidden="true" />
+                    LinkedIn
+                  </a>
+                )}
+                {isHttp(safeWebsite) && (
+                  <a href={safeWebsite} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+                    <Globe className="h-3 w-3" aria-hidden="true" />
+                    Website
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        </footer>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className={`text-xs ${palette.muted}`}>© {new Date().getFullYear()} {displayName}</p>
-          <div className="flex flex-wrap items-center gap-2.5">
-
-            {safeGithub && (
-              <a
-                href={safeGithub}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub profile"
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border ${palette.card}`}
-              >
-                <Github className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-            {safeLinkedin && (
-              <a
-                href={safeLinkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn profile"
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border ${palette.card}`}
-              >
-                <Linkedin className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-            {safeWebsite && (
-              <a
-                href={safeWebsite}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Personal website"
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border ${palette.card}`}
-              >
-                <Globe className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </div>
-      </footer>
-
-      {/* Case Study Modal (Escape-closable) */}
       {activeProject && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${activeProject.title} case study`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(15,14,11,0.55)] p-4 sm:items-center"
           onClick={() => setActiveProject(null)}
         >
           <div
-            className={`max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border p-6 ${palette.card}`}
+            ref={projectDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
             onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-[3px] border bg-[var(--pv-surface)] p-6 sm:p-8"
+            style={{ borderColor: tokens.border }}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: accent }}>
-                  {activeProject.category || 'Case Study'}
+                <p
+                  className="text-[11px]"
+                  style={{ color: accent, fontFamily: monoFont }}
+                >
+                  {activeProject.category || 'Project'}
                 </p>
-                <h4 className="font-editorial mt-1 text-2xl font-bold">{activeProject.title}</h4>
+                <h3
+                  id="project-modal-title"
+                  className="mt-2 text-3xl leading-[1.08] sm:text-4xl"
+                  style={{ fontFamily: displayFont, fontWeight: 400 }}
+                >
+                  {activeProject.title}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveProject(null)}
-                aria-label="Close case study"
-                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md border ${palette.pill}`}
+                aria-label="Close project details"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border bg-transparent transition-colors hover:bg-[var(--pv-bg)]"
+                style={{ borderColor: tokens.border, color: tokens.text }}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <p className={`mt-4 text-sm leading-relaxed ${palette.muted}`}>
-              {activeProject.details || activeProject.summary}
-            </p>
-
+            {activeProject.summary && (
+              <p className="mt-5 text-base leading-relaxed sm:text-lg">{activeProject.summary}</p>
+            )}
+            {activeProject.details && (
+              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[var(--pv-muted)]">
+                {activeProject.details}
+              </p>
+            )}
             {activeProject.impact && (
-              <p className="mt-4 text-xs font-semibold" style={{ color: accent }}>
-                Impact: {activeProject.impact}
+              <p className="mt-4 text-sm leading-relaxed" style={{ color: accent }}>
+                {activeProject.impact}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-2">
-              {safeActiveLiveUrl && (
+            {(activeProject.role || splitList(activeProject.tech).length > 0) && (
+              <dl className="mt-6 space-y-3 border-t pt-5 text-sm" style={{ borderColor: tokens.border }}>
+                {activeProject.role && (
+                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-12 sm:gap-4">
+                    <dt
+                      className="text-[11px] text-[var(--pv-muted)] sm:col-span-3"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      Role
+                    </dt>
+                    <dd className="sm:col-span-9">{activeProject.role}</dd>
+                  </div>
+                )}
+                {splitList(activeProject.tech).length > 0 && (
+                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-12 sm:gap-4">
+                    <dt
+                      className="text-[11px] text-[var(--pv-muted)] sm:col-span-3"
+                      style={{ fontFamily: monoFont }}
+                    >
+                      Tools
+                    </dt>
+                    <dd className="text-[var(--pv-muted)] sm:col-span-9">
+                      {splitList(activeProject.tech).join(', ')}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-5" style={{ borderColor: tokens.border }}>
+              {isHttp(safeUrl(activeProject.liveUrl)) && (
                 <a
-                  href={safeActiveLiveUrl}
+                  href={safeUrl(activeProject.liveUrl) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] px-3.5 py-2 text-sm font-medium"
                   style={{ backgroundColor: accent, color: accentFg }}
                 >
-                  Visit Live
+                  Visit live
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               )}
-              {safeActiveRepoUrl && (
+              {isHttp(safeUrl(activeProject.repoUrl)) && (
                 <a
-                  href={safeActiveRepoUrl}
+                  href={safeUrl(activeProject.repoUrl) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-4 py-2 text-xs font-semibold ${palette.pill}`}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-sm underline decoration-1 underline-offset-4"
                 >
-                  Source Code
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                  Source
                 </a>
+              )}
+              {hasFullCase(activeProject) && (
+                <button
+                  type="button"
+                  onClick={() => openCaseStudy(activeProject)}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 bg-transparent px-0 text-sm underline decoration-1 underline-offset-4"
+                  style={{ color: accent }}
+                >
+                  Read the full case study
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               )}
             </div>
           </div>
         </div>
+      )}
+
+      {caseStudyProject && (
+        <CaseStudyView
+          data={data}
+          project={caseStudyProject}
+          theme={caseTheme}
+          onClose={() => setCaseStudyProject(null)}
+          onSelectProject={(project) => setCaseStudyProject(project)}
+        />
+      )}
+
+      {reelOpen && safeReelUrl && (
+        <ReelModal
+          src={safeReelUrl}
+          poster={safeReelPosterUrl ?? undefined}
+          title={`${data.profile.name || 'Portfolio'} showreel`}
+          theme={reelTheme}
+          onClose={() => setReelOpen(false)}
+        />
       )}
     </div>
   );

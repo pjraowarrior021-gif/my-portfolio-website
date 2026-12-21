@@ -1,9 +1,26 @@
 node_modules/
 dist/
+out/
 *.tsbuildinfo
 .env
 .env.*
 !.env.example
+.dev.vars
+.wrangler/
+.vercel
+*.log
+__pycache__/
+*.pyc
+playwright-report/
+test-results/
+browser-run/
+screenshots/
+.gemini/
+.agent/
+.agents/
+.tokensave/
+AI Resume Agent/
+ResumeForge/
+crates/*/target/
 .DS_Store
 Thumbs.db
-out/
