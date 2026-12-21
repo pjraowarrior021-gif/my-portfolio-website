@@ -1,27 +1,104 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Instrument Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-paper: #F4F0E8;
+  --color-paper-deep: #EAE4D8;
+  --color-surface: #FBF8F2;
+  --color-surface-2: #F0EAE0;
+  --color-ink: #1B1915;
+  --color-ink-soft: #37332B;
+  --color-muted: #665F52;
+  --color-faint: #8A8170;
+  --color-line: #D8D0C0;
+  --color-line-strong: #B9AE9A;
+  --color-accent: #B33A1B;
+  --color-accent-hover: #962F15;
+  --color-accent-fg: #FFF9F2;
+  --color-accent-soft: #F2E0D5;
+  --color-focus: #1B1915;
+  --color-scrim: rgb(27 25 21 / 0.5);
+
+  /* Remap the legacy studio palette onto the paper system so older utility markup
+     renders in ink and paper instead of dark slate. */
+  --color-slate-50: #1B1915;
+  --color-slate-100: #201D18;
+  --color-slate-200: #2E2A23;
+  --color-slate-300: #423D33;
+  --color-slate-400: #5C5548;
+  --color-slate-500: #766E5F;
+  --color-slate-600: #938A78;
+  --color-slate-700: #B9AE9A;
+  --color-slate-800: #D8D0C0;
+  --color-slate-900: #F0EAE0;
+  --color-slate-950: #F4F0E8;
+
+  --color-blue-300: #D98A6D;
+  --color-blue-400: #C85F3D;
+  --color-blue-500: #BD4A2A;
+  --color-blue-600: #A93B1E;
+  --color-blue-700: #8B3016;
+
+  --color-emerald-300: #3E6137;
+  --color-emerald-400: #42663A;
+  --color-emerald-500: #4C7244;
+
+  --color-amber-200: #6F4D12;
+  --color-amber-300: #7A5514;
+  --color-amber-400: #946612;
+  --color-amber-500: #C99732;
+
+  --color-rose-100: #5D2A1E;
+  --color-rose-200: #6B3325;
+  --color-rose-300: #8B3D2A;
+  --color-rose-400: #A33A2B;
+  --color-rose-500: #B94431;
+  --color-rose-900: #F2DAD3;
+  --color-rose-950: #F7E7E2;
+}
+
 @layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
   body {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #0B0D10;
-    color: #E8EAED;
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   .font-editorial {
-    font-family: Georgia, "Times New Roman", Times, serif;
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
   }
 
-  :focus-visible {
-    outline: 2px solid #2DD4BF;
-    outline-offset: 2px;
+  ::selection {
+    background: #E8C8B7;
+    color: var(--color-ink);
   }
 
   .reveal.reveal-ready {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
     transition:
-      opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
-      transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+      opacity 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -29,21 +106,43 @@
     opacity: 1;
     transform: none;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    .reveal.reveal-ready {
-      opacity: 1;
-      transform: none;
-      transition: none;
-    }
+/* Keep keyboard focus unmistakable even where components set outline-none. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 1px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-faint);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  .reveal.reveal-ready {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

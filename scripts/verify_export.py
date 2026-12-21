@@ -53,8 +53,8 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
     page.wait_for_selector("header", timeout=8000)
 
     if dataset == "empty":
-        page.get_by_role("button", name="Replace Sample With My Info", exact=True).click()
-        page.get_by_role("button", name="Confirm Replace", exact=True).click()
+        page.get_by_role("button", name="Start with a blank sheet", exact=True).click()
+        page.get_by_role("button", name="Replace sample", exact=True).click()
 
     # Set contactFormEndpoint on first tab so contact form mock test can run
     endpoint_input = page.locator("input[placeholder*='Web3Forms']")
@@ -65,7 +65,7 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
 
     with page.expect_download() as dl_info:
         page.get_by_role("button", name="Export HTML", exact=True).click()
-        warn_btn = page.get_by_role("button", name="Export anyway", exact=True)
+        warn_btn = page.get_by_role("button", name="Export sample anyway", exact=True)
         if warn_btn.count() > 0 and warn_btn.is_visible():
             warn_btn.click()
 
@@ -102,25 +102,32 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
     overflow = exp_page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth")
     has_sample_banner = "Sample Demo Data" in raw_html
 
-    hero_copy_box = exp_page.locator(".hero-copy").bounding_box()
-    hero_canvas_box = exp_page.locator(".hero-canvas-box").bounding_box()
-    hero_overlap = boxes_intersect(hero_copy_box, hero_canvas_box)
+    # The editorial export has no 3D canvas, so legacy 3D nodes must be absent.
+    hero_overlap = exp_page.locator("#heroCanvas, .hero-canvas-box, .stats-grid, .tilt-card").count() > 0
 
     empty_clean = True
     if dataset == "empty":
         headings = exp_page.evaluate("() => Array.from(document.querySelectorAll('h2')).map(h => h.textContent)")
-        forbidden_headings = {"Selected Projects", "About", "Skills & Stack", "Experience", "Kind Words"}
-        stats_count = exp_page.locator(".stats-grid .stat-item").count()
+        forbidden_headings = {
+            "Selected work",
+            "About",
+            "Skills",
+            "Experience",
+            "In their words",
+            "Clients & collaborators",
+            "Press & recognition",
+        }
+        stats_count = exp_page.locator(".stats-bar .stat").count()
         quotes_count = exp_page.locator("blockquote").count()
         empty_clean = not any(h in forbidden_headings for h in headings) and stats_count == 0 and quotes_count == 0
 
     # Contrast checks from computed styles
     styles = exp_page.evaluate("""() => {
       const body = getComputedStyle(document.body);
-      const mutedEl = document.querySelector('.muted');
-      const linkEl = document.querySelector('.nav-links a') || document.querySelector('footer a');
+      const mutedEl = document.querySelector('.hero-lede') || document.querySelector('.contact-lede') || document.querySelector('.label');
+      const linkEl = document.querySelector('.nav-links a') || document.querySelector('.footer-links a');
       const btnEl = document.querySelector('.btn-primary');
-      const badgeEl = document.querySelector('.badge') || document.querySelector('.pill');
+      const metaEl = document.querySelector('.role') || document.querySelector('.contact-lede') || document.querySelector('.footer-row');
       return {
         bodyFg: body.color,
         bodyBg: body.backgroundColor,
@@ -128,8 +135,8 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
         linkFg: linkEl ? getComputedStyle(linkEl).color : body.color,
         btnFg: btnEl ? getComputedStyle(btnEl).color : null,
         btnBg: btnEl ? getComputedStyle(btnEl).backgroundColor : null,
-        badgeFg: badgeEl ? getComputedStyle(badgeEl).color : null,
-        badgeBg: badgeEl ? getComputedStyle(badgeEl).backgroundColor : null,
+        metaFg: metaEl ? getComputedStyle(metaEl).color : null,
+        metaBg: body.backgroundColor,
       };
     }""")
 
@@ -137,8 +144,8 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
     muted_cr = contrast_ratio(styles["mutedFg"], styles["bodyBg"])
     link_cr = contrast_ratio(styles["linkFg"], styles["bodyBg"])
     btn_cr = contrast_ratio(styles["btnFg"], styles["btnBg"]) if styles["btnFg"] and styles["btnBg"] else 21.0
-    badge_cr = contrast_ratio(styles["badgeFg"], styles["badgeBg"]) if styles["badgeFg"] and styles["badgeBg"] else 21.0
-    contrast_ok = min(body_cr, muted_cr, link_cr, btn_cr, badge_cr) >= 4.5
+    meta_cr = contrast_ratio(styles["metaFg"], styles["metaBg"]) if styles["metaFg"] and styles["metaBg"] else 21.0
+    contrast_ok = min(body_cr, muted_cr, link_cr, btn_cr, meta_cr) >= 4.5
 
     # Snapshot console errors before intentional 500 mock test
     initial_errors = list(console_errors)
@@ -179,7 +186,7 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
         len(captured_payloads) == 2
         and captured_payloads[0].get("name") == "Test User"
         and "sent" in success_text.lower()
-        and "failed" in error_text.lower()
+        and "could not send" in error_text.lower()
     )
 
     exp_page.close()
@@ -205,7 +212,7 @@ def verify_run(browser, studio_url: str, theme_label: str, theme_slug: str, data
         "external_reqs": len(external_requests),
         "hero_overlap": hero_overlap,
         "empty_clean": empty_clean,
-        "min_contrast": min(body_cr, muted_cr, link_cr, btn_cr, badge_cr),
+        "min_contrast": min(body_cr, muted_cr, link_cr, btn_cr, meta_cr),
         "contact_ok": contact_ok,
     }
 

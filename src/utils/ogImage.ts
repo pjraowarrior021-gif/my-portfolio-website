@@ -29,10 +29,10 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
     const consumed = lines.join(' ').split(/\s+/).filter(Boolean).length;
     if (consumed < words.length) {
       let last = lines[maxLines - 1];
-      while (last.length > 4 && ctx.measureText(`${last}…`).width > maxWidth) {
+      while (last.length > 4 && ctx.measureText(`${last}.`).width > maxWidth) {
         last = last.slice(0, -2);
       }
-      lines[maxLines - 1] = `${last.replace(/[\s,.;:]+$/, '')}…`;
+      lines[maxLines - 1] = `${last.replace(/[\s,.;:]+$/, '')}.`;
     }
   }
   return lines;
@@ -53,58 +53,67 @@ export async function renderOgPng(data: PortfolioData, opts: OgImageOptions): Pr
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const tokens = THEME_TOKENS[opts.theme ?? data.theme] ?? THEME_TOKENS.obsidian;
-  const accent = safeAccentColor(opts.accent ?? data.accentColor, '#2563eb');
+  const tokens = THEME_TOKENS[opts.theme ?? data.theme] ?? THEME_TOKENS.swiss;
+  const accent = safeAccentColor(opts.accent ?? data.accentColor, '#B33A1B');
   const name = data.profile.name.trim() || 'Your Name';
   const role = data.profile.role.trim() || 'Portfolio';
+  const sans = '"Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+  const serif = '"Instrument Serif", Georgia, "Times New Roman", serif';
+  const mono = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
   ctx.fillStyle = tokens.bg;
   ctx.fillRect(0, 0, 1200, 630);
 
+  // Masthead: monogram plate, name and role.
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 18, 630);
-
-  ctx.globalAlpha = 0.08;
-  ctx.fillStyle = accent;
-  ctx.fillRect(18, 470, 1182, 1.5);
-  ctx.globalAlpha = 1;
-
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.roundRect(84, 76, 84, 84, 18);
-  ctx.fill();
+  ctx.fillRect(72, 64, 56, 56);
   ctx.fillStyle = getContrastForeground(accent);
-  ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+  ctx.font = `600 24px ${sans}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(initials(name), 126, 120);
+  ctx.fillText(initials(name), 100, 92);
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = tokens.text;
-  ctx.font = '700 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText(name, 196, 112);
+  ctx.font = `600 26px ${sans}`;
+  ctx.fillText(name, 148, 92);
   ctx.fillStyle = tokens.muted;
-  ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText(role, 196, 148);
+  ctx.font = `400 20px ${mono}`;
+  ctx.fillText(role, 148, 122);
+
+  // Hairline rule.
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = tokens.border;
+  ctx.fillRect(72, 168, 1056, 1);
+  ctx.globalAlpha = 1;
 
   ctx.fillStyle = accent;
-  ctx.font = '600 20px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText('CASE STUDY', 88, 250);
+  ctx.font = `500 18px ${mono}`;
+  ctx.fillText('Case study', 72, 222);
 
   ctx.fillStyle = tokens.text;
-  ctx.font = '400 74px Georgia, "Times New Roman", serif';
-  const lines = wrapLines(ctx, opts.title || 'Project', 1020, 4);
-  const lineHeight = 84;
-  const startY = lines.length > 2 ? 330 : 360;
-  lines.forEach((line, index) => ctx.fillText(line, 84, startY + index * lineHeight));
+  ctx.font = `400 78px ${serif}`;
+  const lines = wrapLines(ctx, opts.title || 'Project', 1020, 3);
+  const lineHeight = 86;
+  const startY = lines.length > 2 ? 310 : 336;
+  lines.forEach((line, index) => ctx.fillText(line, 72, startY + index * lineHeight));
 
   if (opts.subtitle) {
     ctx.fillStyle = tokens.muted;
-    ctx.font = '400 24px system-ui, -apple-system, sans-serif';
+    ctx.font = `400 24px ${sans}`;
     const sub = wrapLines(ctx, opts.subtitle, 1000, 2);
-    sub.forEach((line, index) => ctx.fillText(line, 88, 590 + index * 30));
+    sub.forEach((line, index) => ctx.fillText(line, 76, 552 + index * 30));
   }
+
+  // Colophon.
+  ctx.fillStyle = tokens.border;
+  ctx.fillRect(72, 588, 1056, 1);
+  ctx.fillStyle = tokens.subtle;
+  ctx.font = `400 16px ${mono}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(name, 1128, 616);
+  ctx.textAlign = 'left';
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => {

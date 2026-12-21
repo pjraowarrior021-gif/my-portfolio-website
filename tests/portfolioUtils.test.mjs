@@ -146,7 +146,7 @@ describe('generateStandaloneHtml', () => {
     assert.ok(!html.includes('data-case="0"'));
   });
 
-  it('gates analytics scripts on provider and safe http config', () => {
+  it('gates analytics and contact endpoint config on safe values', () => {
     const base = { ...SAMPLE_PORTFOLIO, seo: { ...SAMPLE_PORTFOLIO.seo, canonicalUrl: 'https://portfolio.example.com/' } };
 
     const none = generateStandaloneHtml({ ...base, analytics: { provider: 'none', domain: '', scriptUrl: '' } });
@@ -163,6 +163,19 @@ describe('generateStandaloneHtml', () => {
     const umami = generateStandaloneHtml({ ...base, analytics: { provider: 'umami', domain: 'site-123', scriptUrl: 'https://cloud.umami.is/script.js' } });
     assert.ok(umami.includes('data-website-id="site-123"'));
     assert.ok(umami.includes('https://cloud.umami.is/script.js'));
+
+    const accessKey = generateStandaloneHtml({
+      ...base,
+      profile: { ...base.profile, contactFormEndpoint: 'test-web3forms-key' },
+    });
+    assert.ok(accessKey.includes('const FORM_ENDPOINT = "test-web3forms-key";'));
+
+    const badEndpoint = generateStandaloneHtml({
+      ...base,
+      profile: { ...base.profile, contactFormEndpoint: 'javascript:alert(1)' },
+    });
+    assert.ok(badEndpoint.includes('const FORM_ENDPOINT = "";'));
+    assert.ok(!badEndpoint.includes('javascript:alert(1)'));
   });
 
   it('renders proof strip only when clients or press exist and sanitizes links', () => {
@@ -172,14 +185,15 @@ describe('generateStandaloneHtml', () => {
       press: [{ id: 'p1', outlet: 'TechDaily', year: '2025', title: 'Top 10 portfolios', url: 'https://news.example/feature' }],
     });
     assert.ok(withProof.includes('id="proof"'));
-    assert.ok(withProof.includes('Trusted by'));
-    assert.ok(withProof.includes('Press &amp; features'));
+    assert.ok(withProof.includes('Clients &amp; collaborators'));
+    assert.ok(withProof.includes('Press &amp; recognition'));
     assert.ok(withProof.includes('Acme &lt;Labs&gt;'));
     assert.ok(!withProof.includes('javascript:alert(1)'));
     assert.ok(withProof.includes('https://globex.example'));
 
     const withoutProof = generateStandaloneHtml({ ...SAMPLE_PORTFOLIO, clients: [], press: [] });
-    assert.ok(!withoutProof.includes('class="section proof-strip"'));
+    assert.ok(!withoutProof.includes('id="proof"'));
+    assert.ok(!withoutProof.includes('Clients &amp; collaborators'));
   });
 });
 

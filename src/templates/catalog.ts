@@ -316,7 +316,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     category: 'Minimalist Brutalist 3D',
     tagline: 'Single monumental obsidian obelisk centered on a ruled horizon.',
     signatureFeature: 'Monolith Scale',
-    controlLabel: 'Elevate Core',
+    controlLabel: 'Core Elevation',
     sceneVariant: 'void-obelisk',
     palette: { bg: '#08080A', surface: '#111114', text: '#F4F4F5', muted: '#A1A1AA', accent: '#D97706', accentFg: '#08080A', border: '#242429', isLight: false },
     typography: { display: "'Instrument Serif', Georgia, serif", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400' },

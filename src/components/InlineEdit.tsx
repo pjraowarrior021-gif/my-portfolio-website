@@ -82,7 +82,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
               commit();
             }
           }}
-          className={`w-full rounded-md border border-[#2DD4BF] bg-[#0B0D10]/90 px-2 py-1 text-inherit focus:outline-none ${className}`}
+          className={`w-full rounded-[2px] border border-dashed border-current bg-transparent px-2 py-1 text-inherit focus:outline-none ${className}`}
           style={style}
         />
       );
@@ -105,7 +105,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
             cancel();
           }
         }}
-        className={`w-full rounded-md border border-[#2DD4BF] bg-[#0B0D10]/90 px-2 py-0.5 text-inherit focus:outline-none ${className}`}
+        className={`w-full rounded-[2px] border border-dashed border-current bg-transparent px-2 py-0.5 text-inherit focus:outline-none ${className}`}
         style={style}
       />
     );
@@ -128,7 +128,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
           setEditing(true);
         }
       }}
-      className={`cursor-text rounded-sm transition-shadow hover:outline hover:outline-1 hover:outline-dashed hover:outline-[#2DD4BF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2DD4BF] ${className}`}
+      className={`cursor-text rounded-[2px] transition-shadow hover:outline hover:outline-1 hover:outline-dashed hover:outline-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-current ${className}`}
       style={style}
     >
       {value || placeholder}
@@ -151,7 +151,7 @@ export const InlineImageTrigger: React.FC<InlineImageTriggerProps> = ({
 }) => (
   <label
     onClick={(e) => e.stopPropagation()}
-    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-opacity hover:opacity-90 ${className}`}
+    className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-[2px] border bg-transparent px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-70 ${className}`}
     style={style}
     title="Click to upload or replace image"
   >

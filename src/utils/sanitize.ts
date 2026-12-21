@@ -45,9 +45,9 @@ export function safeImageUrl(raw: string | undefined | null): string | null {
 }
 
 /**
- * Validate a CSS hex accent color, falling back to editorial amber (#D97706).
+ * Validate a CSS hex accent color, falling back to vermilion (#B33A1B).
  */
-export function safeAccentColor(raw: string | undefined | null, fallback = '#D97706'): string {
+export function safeAccentColor(raw: string | undefined | null, fallback = '#B33A1B'): string {
   if (!raw) return fallback;
   const trimmed = raw.trim();
   return SAFE_HEX_RE.test(trimmed) ? trimmed : fallback;

@@ -1,6 +1,6 @@
 # FolioForge 3D (`folioforge-studio`)
 
-Editorial 3D portfolio builder and live studio with a split-pane Data Sheet editor, Three.js WebGL scenes (`Canvas3DBackdrop`, `ProjectsDeck3D`, `SkillsSphere3D`), standalone HTML export, and printable resume PDF export.
+A browser-based portfolio studio: fill in one structured data sheet, review the result through an editorial live preview or one of 32 layouts, and export a self-contained HTML site, a multi-page site bundle, or a printable resume PDF. Everything runs in the browser; no account and no backend.
 
 ## Stack & Versions
 
@@ -11,15 +11,17 @@ From `package.json` (`folioforge-studio` v1.0.0):
 - **Vite**: `^6.3.5` (`@vitejs/plugin-react` `^4.4.1`)
 - **Tailwind CSS**: `^4.1.4` (`@tailwindcss/vite` `^4.1.4`)
 - **Three.js**: `^0.187.0` (`@types/three` `^0.187.0`)
+- **GSAP**: `^3.12.7` and **Lenis**: `^1.1.18` for preview motion
 - **Icons**: `lucide-react` `^0.511.0`
 
 ## Scripts
 
 Defined in `package.json`:
 
-- `npm run dev` — Start the Vite development server (`vite`)
-- `npm run build` — Type-check project references and build production bundle into `dist/` (`tsc -b && vite build`)
-- `npm run preview` — Preview the production build locally (`vite preview`)
+- `npm run dev`: Start the Vite development server (`vite`)
+- `npm run build`: Type-check project references and build the production bundle into `dist/` (`tsc -b && vite build`)
+- `npm run preview`: Preview the production build locally (`vite preview`)
+- `npm test`: Compile the utility modules and run the Node test suite
 
 ## Setup
 
@@ -30,19 +32,19 @@ npm run dev
 
 ## Folder Structure
 
-- `src/` — Application source (`App.tsx`, `components/`, `data/`, `types/`, `utils/`)
-- `public/` — Static public assets (`favicon.svg`)
-- `scripts/` — Verification and static backup server scripts (`verify_export.py`, `backup_server.mjs`)
-- `dist/` — Generated production build output (produced by `npm run build`)
-- `DESIGN.md` — Visual and motion specification (Obsidian `#0B0B0D`, Card `#141417`, Warm Paper `#F5F2EB`, deliberate accent presets)
+- `src/`: Application source (`App.tsx`, `components/`, `templates/`, `data/`, `types/`, `utils/`)
+- `public/`: Static public assets (`favicon.svg`, `og.png`, `robots.txt`, `sitemap.xml`)
+- `scripts/`: Test runner, template audit, export verification, and backup server scripts
+- `dist/`: Generated production build output (produced by `npm run build`)
 
 ## Design Reference
 
-See [DESIGN.md](./DESIGN.md) for the Dark Editorial Obsidian & Warm Paper palette, typography, and `prefers-reduced-motion` rules.
+See [DESIGN.md](./DESIGN.md) for the warm paper palette, Instrument Serif and Instrument Sans typography, spacing, copy voice, template behavior, and `prefers-reduced-motion` rules.
 
 ## Verification
 
 ```bash
+npm test
 npm run build
-npx tsc --noEmit
+python scripts/audit_templates.py
 ```

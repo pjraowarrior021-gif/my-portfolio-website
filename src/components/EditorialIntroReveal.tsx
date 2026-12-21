@@ -15,9 +15,9 @@ interface EditorialIntroRevealProps {
 }
 
 /**
- * Restrained editorial opening curtain inspired by motorsport/editorial title reveals:
- * draws a hairline signature curve, reveals name + role, and slides up smoothly in ~1.1s.
- * Unmounts cleanly after exit and skips immediately under prefers-reduced-motion.
+ * Quiet opening curtain for the preview: a monogram rule, the name and role,
+ * and a single progress hairline. Slides away after ~1.1s and unmounts cleanly.
+ * Skipped entirely under prefers-reduced-motion.
  */
 export const EditorialIntroReveal: React.FC<EditorialIntroRevealProps> = ({
   triggerKey,
@@ -63,7 +63,7 @@ export const EditorialIntroReveal: React.FC<EditorialIntroRevealProps> = ({
     <div
       aria-hidden="true"
       onClick={() => setPhase('exit')}
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6 select-none"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center px-6 select-none"
       style={{
         backgroundColor: bg,
         color: text,
@@ -74,56 +74,38 @@ export const EditorialIntroReveal: React.FC<EditorialIntroRevealProps> = ({
         transition: 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease',
       }}
     >
-      <div className="w-full max-w-xs space-y-4 text-center">
-        {/* Hairline Signature Stroke */}
-        <div className="mx-auto flex items-center justify-center gap-3">
+      <div
+        className="w-full max-w-sm"
+        style={{
+          animation: 'folio-intro-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        }}
+      >
+        <div className="flex items-baseline gap-3">
           <span
-            className="text-xs font-bold tracking-[0.2em]"
+            className="text-[12px] leading-none"
             style={{ fontFamily: monoFont, color: accent }}
           >
             {initials}
           </span>
-          <svg
-            width="92"
-            height="24"
-            viewBox="0 0 92 24"
-            fill="none"
-            className="overflow-visible"
-          >
-            <path
-              d="M2 18 C 18 4, 28 20, 44 10 C 56 3, 66 19, 90 7"
-              stroke={accent}
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              style={{
-                strokeDasharray: 120,
-                strokeDashoffset: phase === 'enter' ? 0 : 0,
-                animation: 'folio-sig-draw 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
-              }}
-            />
-          </svg>
+          <span className="h-px flex-1" style={{ backgroundColor: border }} />
         </div>
 
-        {/* Name & Role */}
-        <div className="space-y-1">
+        <p
+          className="mt-6 text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.05]"
+          style={{ fontFamily: displayFont, color: text }}
+        >
+          {name || 'Portfolio'}
+        </p>
+        {role && (
           <p
-            className="text-xl font-bold tracking-tight sm:text-2xl"
-            style={{ fontFamily: displayFont }}
+            className="mt-2 text-[12px] leading-relaxed"
+            style={{ fontFamily: monoFont, color: muted }}
           >
-            {name || 'Portfolio'}
+            {role}
           </p>
-          {role && (
-            <p
-              className="text-[11px] uppercase tracking-[0.18em]"
-              style={{ fontFamily: monoFont, color: muted }}
-            >
-              {role}
-            </p>
-          )}
-        </div>
+        )}
 
-        {/* 1px Hairline Progress Rule */}
-        <div className="mx-auto h-[1px] w-32 overflow-hidden" style={{ backgroundColor: border }}>
+        <div className="mt-6 h-px w-full overflow-hidden" style={{ backgroundColor: border }}>
           <div
             className="h-full"
             style={{
@@ -137,9 +119,9 @@ export const EditorialIntroReveal: React.FC<EditorialIntroRevealProps> = ({
       </div>
 
       <style>{`
-        @keyframes folio-sig-draw {
-          from { stroke-dashoffset: 120; }
-          to { stroke-dashoffset: 0; }
+        @keyframes folio-intro-in {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: none; }
         }
         @keyframes folio-rule-fill {
           from { transform: scaleX(0); }

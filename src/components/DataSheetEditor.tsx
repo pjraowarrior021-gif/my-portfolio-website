@@ -11,7 +11,6 @@ import {
   Briefcase,
   Cpu,
   Award,
-  Sparkles,
   RotateCcw,
   ImagePlus,
   Newspaper,
@@ -35,6 +34,7 @@ import type {
   CertificationItem,
 } from '../types/portfolio';
 import { parseCsv, toCsv } from '../utils/csv';
+import { safeImageUrl } from '../utils/sanitize';
 
 export type SheetTab = 'profile' | 'projects' | 'proof' | 'experience' | 'skills' | 'extras';
 
@@ -232,16 +232,74 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
   };
 
   const inputClass =
-    'w-full rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none transition-colors';
+    'w-full rounded-[2px] border border-line bg-surface px-3 py-2 text-xs text-ink placeholder:text-faint transition-colors focus:border-accent';
   const cellInputClass =
-    'w-full bg-transparent px-2.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:bg-slate-800/80 focus:outline-none';
-  const labelClass = 'block text-[11px] font-medium text-slate-400 mb-1';
+    'w-full bg-transparent px-2.5 py-2 text-xs text-ink placeholder:text-faint focus:bg-paper focus:outline-none';
+  const labelClass = 'mb-1 block text-[11px] text-muted';
+  const sheetTabClass = (active: boolean) =>
+    `inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 bg-transparent px-0.5 text-xs transition-colors ${
+      active
+        ? 'border-ink font-medium text-ink'
+        : 'border-transparent text-muted hover:border-line-strong hover:text-ink'
+    }`;
+  const sheetActionClass =
+    'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[2px] text-xs text-muted transition-colors hover:text-ink';
+  const sheetPrimaryClass =
+    'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[3px] bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover';
+  const sheetSecondaryClass =
+    'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[3px] border border-line-strong bg-surface px-2.5 text-xs text-ink transition-colors hover:bg-paper-deep';
+  const sectionTitleClass = 'font-display text-2xl leading-none text-ink';
+  const avatarPreview = safeImageUrl(data.profile.avatarUrl);
 
   return (
-    <div className="flex h-full flex-col bg-slate-950 text-slate-100">
-      {/* Data Sheet Top Utility Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 px-4 py-2.5 bg-slate-900/60">
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex h-full flex-col bg-paper text-ink">
+      <div className="shrink-0 border-b border-line bg-paper px-4 pt-4 md:px-6">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <h2 className="font-display text-[28px] leading-none text-ink">Data sheet</h2>
+            <span className="truncate text-[11px] text-muted">
+              {data.profile.name || 'Untitled portfolio'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {onOpenPasteResume && (
+              <button
+                ref={pasteTriggerRef}
+                type="button"
+                onClick={onOpenPasteResume}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs font-medium text-accent underline decoration-accent/35 underline-offset-4 transition-colors hover:decoration-accent"
+                title="Parse a resume or bio into the sheet"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                Paste résumé
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onLoadSample}
+              className={sheetActionClass}
+              title="Replace the sheet with a filled-in sample"
+            >
+              Load sample
+            </button>
+            <button
+              type="button"
+              onClick={onClearAll}
+              className={sheetActionClass}
+              title="Clear every field"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear sheet
+            </button>
+          </div>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Data sheet sections"
+          className="mx-auto mt-4 flex max-w-3xl gap-x-3 overflow-x-auto"
+        >
           {TABS.map((tab, idx) => {
             const active = activeTab === tab.id;
             return (
@@ -250,63 +308,35 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                 data-tab={tab.id}
                 ref={idx === 0 ? firstTabRef : undefined}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                  active
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                }`}
+                className={sheetTabClass(active)}
               >
-                {tab.icon}
+                <span className={active ? 'text-accent' : 'text-faint'} aria-hidden="true">
+                  {tab.icon}
+                </span>
                 {tab.label}
               </button>
             );
           })}
         </div>
-
-        <div className="flex items-center gap-1.5">
-          {onOpenPasteResume && (
-            <button
-              ref={pasteTriggerRef}
-              type="button"
-              onClick={onOpenPasteResume}
-              className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded-lg border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20 transition-colors"
-              title="Paste resume or bio to auto-fill sheet"
-            >
-              <FileText className="w-3 h-3" />
-              Paste Resume
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onLoadSample}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition-colors"
-            title="Load rich sample portfolio data"
-          >
-            <Sparkles className="w-3 h-3 text-emerald-400" />
-            Sample
-          </button>
-          <button
-            type="button"
-            onClick={onClearAll}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-300 transition-colors"
-            title="Clear all fields to start fresh"
-          >
-            <RotateCcw className="w-3 h-3" />
-            Clear
-          </button>
-        </div>
       </div>
 
-      {/* Sheet Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 md:px-6 md:py-8">
         {activeTab === 'profile' && (
-          <div className="space-y-5">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">Identity & Hero</h2>
-                <span className="text-[11px] text-slate-500">Live updates preview</span>
-              </div>
+          <div className="space-y-8">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Profile</h2>
+              <p className="mt-2 max-w-lg text-[13px] leading-relaxed text-muted">
+                Your name, role, and the first lines visitors read. Changes appear in the preview as
+                you type.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className={sectionTitleClass}>Identity</h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -315,7 +345,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     className={inputClass}
                     value={data.profile.name}
                     onChange={(e) => updateProfile('name', e.target.value)}
-                    placeholder="e.g., Aarav Mehta"
+                    placeholder="e.g., Mara Ellison"
                   />
                 </div>
                 <div>
@@ -357,7 +387,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     className={inputClass}
                     value={data.profile.location}
                     onChange={(e) => updateProfile('location', e.target.value)}
-                    placeholder="e.g., Bengaluru • Remote"
+                    placeholder="e.g., Bengaluru or Remote"
                   />
                 </div>
                 <div>
@@ -395,7 +425,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className={labelClass}>Booking URL (Cal.com, Calendly…)</label>
+                  <label className={labelClass}>Booking URL (Cal.com, Calendly, etc.)</label>
                   <input
                     className={inputClass}
                     value={data.profile.bookingUrl ?? ''}
@@ -424,7 +454,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               </div>
 
               <div>
-                <label className={labelClass}>Portrait / Avatar Image (Drag &amp; Drop or URL)</label>
+                <label className={labelClass}>Portrait (drag and drop, upload, or URL)</label>
                 <div
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={async (e) => {
@@ -438,15 +468,22 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       // Ignore non-image drops
                     }
                   }}
-                  className="flex flex-wrap items-center gap-2.5 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-2.5"
+                  className="flex flex-wrap items-center gap-2.5 rounded-[2px] border border-dashed border-line-strong bg-surface p-2.5"
                 >
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 shrink-0">
-                    <ImagePlus className="w-3.5 h-3.5 text-blue-400" />
-                    Upload / Drop
+                  {avatarPreview && (
+                    <img
+                      src={avatarPreview}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded-[2px] border border-line object-cover"
+                    />
+                  )}
+                  <label className={sheetSecondaryClass}>
+                    <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Upload or drop
                     <input
                       type="file"
                       accept="image/*"
-                      className="hidden"
+                      className="sr-only"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
@@ -461,24 +498,26 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     />
                   </label>
                   <input
-                    className="flex-1 min-w-[160px] bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+                    className="min-w-[160px] flex-1 bg-transparent px-1 text-xs text-ink placeholder:text-faint focus:outline-none"
                     value={data.profile.avatarUrl.startsWith('data:') ? '(Uploaded local image)' : data.profile.avatarUrl}
                     onChange={(e) => updateProfile('avatarUrl', e.target.value)}
-                    placeholder="Or paste image URL (https://...)"
+                    placeholder="Or paste an image URL"
+                    aria-label="Portrait image URL"
                   />
                   {data.profile.avatarUrl && (
                     <button
                       type="button"
                       onClick={() => updateProfile('avatarUrl', '')}
-                      className="p-1 text-slate-400 hover:text-rose-400"
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-paper-deep hover:text-accent"
                       title="Clear image"
+                      aria-label="Clear portrait image"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>
                 <div className="mt-2">
-                  <label className={labelClass}>Avatar Alt Text (accessibility)</label>
+                  <label className={labelClass}>Avatar alt text (for screen readers)</label>
                   <input
                     className={inputClass}
                     value={data.profile.avatarAlt ?? ''}
@@ -490,30 +529,30 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
 
               <div>
                 <label className={labelClass}>
-                  Free Contact Form Key / Endpoint (optional — Web3Forms key or Formspree URL)
+                  Contact form key or endpoint (optional: Web3Forms key or Formspree URL)
                 </label>
                 <input
                   className={inputClass}
                   value={data.profile.contactFormEndpoint ?? ''}
                   onChange={(e) => updateProfile('contactFormEndpoint', e.target.value)}
-                  placeholder="e.g., Web3Forms access key or https://formspree.io/f/..."
+                  placeholder="Paste a Web3Forms access key or https://formspree.io/f/..."
                 />
               </div>
 
               <div>
-                <label className={labelClass}>About Bio</label>
+                <label className={labelClass}>About</label>
                 <textarea
                   rows={3}
                   className={inputClass}
                   value={data.profile.bio}
                   onChange={(e) => updateProfile('bio', e.target.value)}
-                  placeholder="Tell visitors about your background, craft, and what you love building..."
+                  placeholder="A short paragraph about your background, craft, and what you like building."
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
-              <h2 className="text-xs font-semibold text-slate-200">Social Links</h2>
+            <div className="space-y-4 border-t border-line pt-6">
+              <h3 className={sectionTitleClass}>Social links</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>GitHub URL</label>
@@ -566,89 +605,100 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
         )}
 
         {activeTab === 'projects' && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Projects Data Sheet ({data.projects.length})
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Edit cells inline like a spreadsheet or import/export CSV.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCsvStatus('');
-                    setCsvModal({ open: true, target: 'projects' });
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
-                >
-                  <Upload className="w-3 h-3" />
-                  Import CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadCsv('projects')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
-                >
-                  <Download className="w-3 h-3" />
-                  CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChange({
-                      ...data,
-                      projects: [
-                        ...data.projects,
-                        {
-                          id: uid('pr'),
-                          title: 'New Project',
-                          category: 'Web App',
-                          summary: 'Describe what this project does and why it matters.',
-                          details: '',
-                          impact: '',
-                          tech: 'TypeScript, React',
-                          liveUrl: '',
-                          repoUrl: '',
-                          imageUrl: '',
-                          featured: true,
-                        },
-                      ],
-                    })
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Row
-                </button>
-              </div>
+          <div className="space-y-6">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Projects</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted">
+                Edit rows inline or bring in a CSV. Pin the projects you want visitors to see first.
+              </p>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
-              <table className="w-full min-w-[760px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
-                    <th className="px-2.5 py-2 w-8">#</th>
-                    <th className="px-2.5 py-2">Title</th>
-                    <th className="px-2.5 py-2">Category</th>
-                    <th className="px-2.5 py-2">Summary</th>
-                    <th className="px-2.5 py-2">Impact / Metric</th>
-                    <th className="px-2.5 py-2">Tech (comma-sep)</th>
-                    <th className="px-2.5 py-2">Live URL</th>
-                    <th className="px-2.5 py-2">Repo URL</th>
-                    <th className="px-2.5 py-2 text-center">Cover</th>
-                    <th className="px-2.5 py-2 text-center">Star</th>
-                    <th className="px-2.5 py-2 w-9"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/80">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Project list{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.projects.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">
+                    Scroll the table sideways for links and cover uploads.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCsvStatus('');
+                      setCsvModal({ open: true, target: 'projects' });
+                    }}
+                    className={sheetSecondaryClass}
+                  >
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    Import CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadCsv('projects')}
+                    className={sheetSecondaryClass}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...data,
+                        projects: [
+                          ...data.projects,
+                          {
+                            id: uid('pr'),
+                            title: 'New project',
+                            category: 'Web app',
+                            summary: 'Describe what this project does and why it matters.',
+                            details: '',
+                            impact: '',
+                            tech: 'TypeScript, React',
+                            liveUrl: '',
+                            repoUrl: '',
+                            imageUrl: '',
+                            featured: true,
+                          },
+                        ],
+                      })
+                    }
+                    className={sheetPrimaryClass}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add project
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
+                <table className="w-full min-w-[760px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
+                      <th className="w-8 px-2.5 py-2.5">#</th>
+                      <th className="px-2.5 py-2.5">Title</th>
+                      <th className="px-2.5 py-2.5">Category</th>
+                      <th className="px-2.5 py-2.5">Summary</th>
+                      <th className="px-2.5 py-2.5">Impact</th>
+                      <th className="px-2.5 py-2.5">Stack (comma-separated)</th>
+                      <th className="px-2.5 py-2.5">Live URL</th>
+                      <th className="px-2.5 py-2.5">Repo URL</th>
+                      <th className="px-2.5 py-2.5 text-center">Cover</th>
+                      <th className="px-2.5 py-2.5 text-center">Feature</th>
+                      <th className="w-9 px-2.5 py-2.5"></th>
+                    </tr>
+                  </thead>
+                <tbody className="divide-y divide-line">
                   {data.projects.map((proj, idx) => (
-                    <tr key={proj.id} className="hover:bg-slate-800/30">
-                      <td className="px-2.5 py-2 text-[11px] text-slate-500 font-mono">{idx + 1}</td>
-                      <td className="border-l border-slate-800/60">
+                    <tr key={proj.id} className="hover:bg-paper-deep/60">
+                      <td className="px-2.5 py-2 text-[11px] text-faint font-mono">{idx + 1}</td>
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.title}
@@ -656,7 +706,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="Project title"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.category}
@@ -664,7 +714,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="Category"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.summary}
@@ -672,7 +722,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="1-line summary"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.impact}
@@ -680,7 +730,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="e.g., 2x faster"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.tech}
@@ -688,7 +738,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="React, Node"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.liveUrl}
@@ -696,7 +746,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="https://..."
                         />
                       </td>
-                      <td className="border-l border-slate-800/60">
+                      <td className="border-l border-line">
                         <input
                           className={cellInputClass}
                           value={proj.repoUrl}
@@ -704,13 +754,13 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           placeholder="https://github.com/..."
                         />
                       </td>
-                      <td className="border-l border-slate-800/60 text-center px-1.5">
+                      <td className="border-l border-line text-center px-1.5">
                         <div className="inline-flex items-center gap-1">
                           <label
-                            className="cursor-pointer inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-1.5 py-1 text-[10px] text-slate-200 hover:bg-slate-700"
+                            className="cursor-pointer inline-flex items-center gap-1 rounded border border-line bg-paper-deep px-1.5 py-1 text-[10px] text-ink hover:bg-line"
                             title="Upload project cover image"
                           >
-                            <ImagePlus className="w-3 h-3 text-blue-400" />
+                            <ImagePlus className="w-3 h-3 text-accent" />
                             {proj.imageUrl ? 'Img' : 'Add'}
                             <input
                               type="file"
@@ -733,7 +783,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             <button
                               type="button"
                               onClick={() => updateRow<ProjectItem>('projects', proj.id, { imageUrl: '' })}
-                              className="text-slate-500 hover:text-rose-400"
+                              className="text-faint hover:text-accent"
                               title="Remove cover"
                             >
                               <X className="w-3 h-3" />
@@ -741,21 +791,21 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           )}
                         </div>
                       </td>
-                      <td className="border-l border-slate-800/60 text-center">
+                      <td className="border-l border-line text-center">
                         <input
                           type="checkbox"
                           checked={proj.featured}
                           onChange={(e) => updateRow<ProjectItem>('projects', proj.id, { featured: e.target.checked })}
-                          className="h-3.5 w-3.5 accent-blue-500"
+                          className="h-3.5 w-3.5 accent-accent"
                           title="Featured project"
                         />
                       </td>
-                      <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                      <td className="border-l border-line text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => moveRow<ProjectItem>('projects', data.projects.indexOf(proj), -1)}
                           disabled={data.projects.indexOf(proj) === 0}
-                          className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                          className="p-1 text-faint hover:text-ink disabled:opacity-30"
                           title="Move up"
                           aria-label="Move project up"
                         >
@@ -765,7 +815,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           type="button"
                           onClick={() => moveRow<ProjectItem>('projects', data.projects.indexOf(proj), 1)}
                           disabled={data.projects.indexOf(proj) === data.projects.length - 1}
-                          className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                          className="p-1 text-faint hover:text-ink disabled:opacity-30"
                           title="Move down"
                           aria-label="Move project down"
                         >
@@ -774,7 +824,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                         <button
                           type="button"
                           onClick={() => removeRow<ProjectItem>('projects', proj.id)}
-                          className="p-1.5 text-slate-500 hover:text-rose-400"
+                          className="p-1.5 text-faint hover:text-accent"
                           title="Delete row"
                           aria-label="Delete project"
                         >
@@ -785,7 +835,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                   ))}
                   {data.projects.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-4 py-8 text-center text-xs text-slate-500">
+                      <td colSpan={10} className="px-4 py-8 text-center text-xs text-faint">
                         No projects yet. Click "Add Row" or "Import CSV".
                       </td>
                     </tr>
@@ -796,13 +846,13 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
 
             <div className="space-y-2 pt-2">
               <div>
-                <h3 className="text-xs font-semibold text-slate-200">Case Study Deep-Dive</h3>
-                <p className="text-[11px] text-slate-500">
+                <h3 className="text-xs font-semibold text-ink">Case Study Deep-Dive</h3>
+                <p className="text-[11px] text-faint">
                   Metrics, challenge/process/outcome, gallery, and video power the full case study view and exported pages.
                 </p>
               </div>
               {data.projects.length === 0 && (
-                <p className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 px-4 py-5 text-xs text-slate-500">
+                <p className="rounded-[3px] border border-dashed border-line bg-surface px-4 py-5 text-xs text-faint">
                   Add a project to write its case study.
                 </p>
               )}
@@ -814,12 +864,12 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                 return (
                   <details
                     key={proj.id}
-                    className="rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3"
+                    className="rounded-[3px] border border-line bg-surface px-4 py-3"
                   >
-                    <summary className="cursor-pointer text-xs font-semibold text-slate-200">
+                    <summary className="cursor-pointer text-xs font-semibold text-ink">
                       {proj.title || 'Untitled project'}
-                      <span className="ml-2 text-[11px] font-normal text-slate-500">
-                        {metrics.length} metric{metrics.length === 1 ? '' : 's'} · {gallery.length} gallery image
+                      <span className="ml-2 text-[11px] font-normal text-faint">
+                        {metrics.length} metric{metrics.length === 1 ? '' : 's'}, {gallery.length} gallery image
                         {gallery.length === 1 ? '' : 's'}
                       </span>
                     </summary>
@@ -907,7 +957,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-slate-400">Headline Metrics</span>
+                          <span className="text-[11px] font-medium text-muted">Headline Metrics</span>
                           <button
                             type="button"
                             onClick={() =>
@@ -915,7 +965,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                                 metrics: [...metrics, { id: uid('pm'), label: '', value: '' }],
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                            className="inline-flex items-center gap-1 rounded-[2px] border border-line bg-paper-deep px-2 py-1 text-[11px] font-medium text-ink hover:bg-line"
                           >
                             <Plus className="w-3 h-3" />
                             Add metric
@@ -956,20 +1006,20 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                               }
                               aria-label={`Remove metric ${index + 1}`}
                               title="Remove metric"
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-800 px-2 text-slate-500 hover:text-rose-400"
+                              className="inline-flex items-center justify-center rounded-[2px] border border-line px-2 text-faint hover:text-accent"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         ))}
                         {metrics.length === 0 && (
-                          <p className="text-[11px] text-slate-500">No metrics yet — add up to three for the best layout.</p>
+                          <p className="text-xs text-muted">No metrics yet. Add up to three for the best layout.</p>
                         )}
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-slate-400">Gallery Images</span>
+                          <span className="text-[11px] font-medium text-muted">Gallery Images</span>
                           <button
                             type="button"
                             onClick={() =>
@@ -977,7 +1027,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                                 gallery: [...gallery, { id: uid('pg'), url: '', alt: '' }],
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                            className="inline-flex items-center gap-1 rounded-[2px] border border-line bg-paper-deep px-2 py-1 text-[11px] font-medium text-ink hover:bg-line"
                           >
                             <Plus className="w-3 h-3" />
                             Add image
@@ -1018,14 +1068,14 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                               }
                               aria-label={`Remove gallery image ${index + 1}`}
                               title="Remove image"
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-800 px-2 text-slate-500 hover:text-rose-400"
+                              className="inline-flex items-center justify-center rounded-[2px] border border-line px-2 text-faint hover:text-accent"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         ))}
                         {gallery.length === 0 && (
-                          <p className="text-[11px] text-slate-500">No gallery images yet. Paste image URLs from your CDN or host.</p>
+                          <p className="text-[11px] text-faint">No gallery images yet. Paste image URLs from your CDN or host.</p>
                         )}
                       </div>
                     </div>
@@ -1034,29 +1084,43 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               })}
             </div>
           </div>
+          </div>
         )}
 
         {activeTab === 'proof' && (
-          <div className="space-y-5">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-8">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Clients &amp; press</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted">
+                Names and mentions that back up your work. These appear as a quiet proof strip in
+                previews and exported pages. Leave them empty to hide the strip.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-xs font-semibold text-slate-200">Clients &amp; Collaborators ({clients.length})</h2>
-                  <p className="text-[11px] text-slate-500">
-                    Shown as a proof strip in previews and exported portfolios. Leave empty to hide.
+                  <h3 className={sectionTitleClass}>
+                    Clients &amp; collaborators{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({clients.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">
+                    Companies and teams you have shipped for.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setClients([...clients, { id: uid('cl'), name: '', url: '' }])}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
+                  className={sheetPrimaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add client
                 </button>
               </div>
               {clients.length === 0 && (
-                <p className="rounded-lg border border-dashed border-slate-800 px-3 py-4 text-xs text-slate-500">
+                <p className="rounded-[2px] border border-dashed border-line-strong px-4 py-5 text-xs text-muted">
                   No clients yet. Add company names you have shipped for.
                 </p>
               )}
@@ -1085,7 +1149,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     onClick={() => setClients(clients.filter((c) => c.id !== client.id))}
                     aria-label={`Remove client ${index + 1}`}
                     title="Remove client"
-                    className="inline-flex items-center justify-center rounded-lg border border-slate-800 px-2 text-slate-500 hover:text-rose-400"
+                    className="inline-flex items-center justify-center rounded-[2px] border border-line px-2 text-faint hover:text-accent"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1093,30 +1157,35 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               ))}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-4 border-t border-line pt-6">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-xs font-semibold text-slate-200">Press &amp; Recognition ({press.length})</h2>
-                  <p className="text-[11px] text-slate-500">
+                  <h3 className={sectionTitleClass}>
+                    Press &amp; recognition{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({press.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">
                     Features, awards, or interviews with an optional link.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPress([...press, { id: uid('ps'), outlet: '', title: '', url: '', year: '' }])}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
+                  className={sheetPrimaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add press item
                 </button>
               </div>
               {press.length === 0 && (
-                <p className="rounded-lg border border-dashed border-slate-800 px-3 py-4 text-xs text-slate-500">
+                <p className="rounded-[2px] border border-dashed border-line-strong px-4 py-5 text-xs text-muted">
                   No press items yet. Add publications, awards, or podcast appearances.
                 </p>
               )}
               {press.map((item, index) => (
-                <div key={item.id} className="space-y-2 rounded-lg border border-slate-800/80 p-3">
+                <div key={item.id} className="space-y-2 rounded-[2px] border border-line p-3">
                   <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_0.6fr_auto] gap-2">
                     <input
                       className={inputClass}
@@ -1141,7 +1210,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       onClick={() => setPress(press.filter((p) => p.id !== item.id))}
                       aria-label={`Remove press item ${index + 1}`}
                       title="Remove press item"
-                      className="inline-flex items-center justify-center rounded-lg border border-slate-800 px-2 text-slate-500 hover:text-rose-400"
+                      className="inline-flex items-center justify-center rounded-[2px] border border-line px-2 text-faint hover:text-accent"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1173,23 +1242,36 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
         )}
 
         {activeTab === 'experience' && (
-          <div className="space-y-6">
-            {/* Experience Table */}
+          <div className="space-y-8">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Experience</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted">
+                Roles and study, newest first. Keep each highlight to one clear result visitors can
+                scan in a few seconds.
+              </p>
+            </div>
+
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Experience Sheet ({data.experience.length})
-                </h2>
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Roles{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.experience.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Drag order with the arrows, or edit any cell.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setCsvStatus('');
                       setCsvModal({ open: true, target: 'experience' });
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                    className={sheetSecondaryClass}
                   >
-                    <Upload className="w-3 h-3" />
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     Import CSV
                   </button>
                   <button
@@ -1203,25 +1285,25 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             id: uid('ex'),
                             role: 'Software Engineer',
                             company: 'Company Name',
-                            period: '2024 — Present',
+                            period: '2024 - Present',
                             location: 'Remote',
                             highlights: 'Key achievement or responsibility.',
                           },
                         ],
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
+                    className={sheetPrimaryClass}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Role
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add role
                   </button>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full min-w-[640px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2">Role</th>
                       <th className="px-2.5 py-2">Company</th>
                       <th className="px-2.5 py-2">Period</th>
@@ -1230,9 +1312,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.experience.map((exp) => (
-                      <tr key={exp.id} className="hover:bg-slate-800/30">
+                      <tr key={exp.id} className="hover:bg-paper-deep/60">
                         <td>
                           <input
                             className={cellInputClass}
@@ -1240,7 +1322,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<ExperienceItem>('experience', exp.id, { role: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={exp.company}
@@ -1249,7 +1331,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={exp.period}
@@ -1258,7 +1340,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={exp.location}
@@ -1267,7 +1349,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={exp.highlights}
@@ -1276,12 +1358,12 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<ExperienceItem>('experience', data.experience.indexOf(exp), -1)}
                             disabled={data.experience.indexOf(exp) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move experience up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1290,7 +1372,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<ExperienceItem>('experience', data.experience.indexOf(exp), 1)}
                             disabled={data.experience.indexOf(exp) === data.experience.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move experience down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1298,7 +1380,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<ExperienceItem>('experience', exp.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete experience"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1311,10 +1393,17 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               </div>
             </div>
 
-            {/* Education Table */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">Education ({data.education.length})</h2>
+            <div className="space-y-3 border-t border-line pt-6">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Education{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.education.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Degrees, programs, or relevant coursework.</p>
+                </div>
                 <button
                   type="button"
                   onClick={() =>
@@ -1322,20 +1411,20 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       ...data,
                       education: [
                         ...data.education,
-                        { id: uid('ed'), degree: 'B.S. Computer Science', school: 'University', period: '2020 — 2024', details: '' },
+                        { id: uid('ed'), degree: 'B.S. Computer Science', school: 'University', period: '2020 - 2024', details: '' },
                       ],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className={sheetSecondaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Education
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add education
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full min-w-[540px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2">Degree</th>
                       <th className="px-2.5 py-2">School</th>
                       <th className="px-2.5 py-2">Period</th>
@@ -1343,7 +1432,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.education.map((edu) => (
                       <tr key={edu.id}>
                         <td>
@@ -1353,33 +1442,33 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<EducationItem>('education', edu.id, { degree: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={edu.school}
                             onChange={(e) => updateRow<EducationItem>('education', edu.id, { school: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={edu.period}
                             onChange={(e) => updateRow<EducationItem>('education', edu.id, { period: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={edu.details}
                             onChange={(e) => updateRow<EducationItem>('education', edu.id, { details: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<EducationItem>('education', data.education.indexOf(edu), -1)}
                             disabled={data.education.indexOf(edu) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move education up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1388,7 +1477,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<EducationItem>('education', data.education.indexOf(edu), 1)}
                             disabled={data.education.indexOf(edu) === data.education.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move education down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1396,7 +1485,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<EducationItem>('education', edu.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete education"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1412,23 +1501,36 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
         )}
 
         {activeTab === 'skills' && (
-          <div className="space-y-6">
-            {/* Skills Sheet */}
+          <div className="space-y-8">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Skills &amp; numbers</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted">
+                Group your tools the way you would explain them to a colleague. Add a few numbers
+                only if you can point to where they came from.
+              </p>
+            </div>
+
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Skills Matrix ({data.skills.length})
-                </h2>
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Skills{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.skills.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Comma-separate items within each group.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setCsvStatus('');
                       setCsvModal({ open: true, target: 'skills' });
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                    className={sheetSecondaryClass}
                   >
-                    <Upload className="w-3 h-3" />
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     Import CSV
                   </button>
                   <button
@@ -1439,23 +1541,23 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                         skills: [...data.skills, { id: uid('sk'), category: 'Tools', items: 'Git, Docker, Figma' }],
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
+                    className={sheetPrimaryClass}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Group
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add group
                   </button>
                 </div>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2 w-44">Category</th>
                       <th className="px-2.5 py-2">Skills (comma-separated)</th>
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.skills.map((sk) => (
                       <tr key={sk.id}>
                         <td>
@@ -1465,19 +1567,19 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<SkillGroup>('skills', sk.id, { category: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={sk.items}
                             onChange={(e) => updateRow<SkillGroup>('skills', sk.id, { items: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<SkillGroup>('skills', data.skills.indexOf(sk), -1)}
                             disabled={data.skills.indexOf(sk) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move skill group up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1486,7 +1588,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<SkillGroup>('skills', data.skills.indexOf(sk), 1)}
                             disabled={data.skills.indexOf(sk) === data.skills.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move skill group down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1494,7 +1596,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<SkillGroup>('skills', sk.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete skill group"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1508,35 +1610,41 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             {/* Key Stats Sheet */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Highlight Metrics ({data.stats.length})
-                </h2>
+            <div className="space-y-3 border-t border-line pt-6">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Highlight metrics{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.stats.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Short value and label pairs, shown as a stat row.</p>
+                </div>
                 <button
                   type="button"
                   onClick={() =>
                     onChange({
                       ...data,
-                      stats: [...data.stats, { id: uid('st'), label: 'Projects Shipped', value: '12+' }],
+                      stats: [...data.stats, { id: uid('st'), label: 'Projects shipped', value: '12+' }],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className={sheetSecondaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Stat
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add metric
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2 w-32">Value</th>
                       <th className="px-2.5 py-2">Label</th>
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.stats.map((st) => (
                       <tr key={st.id}>
                         <td>
@@ -1546,19 +1654,19 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<StatItem>('stats', st.id, { value: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={st.label}
                             onChange={(e) => updateRow<StatItem>('stats', st.id, { label: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<StatItem>('stats', data.stats.indexOf(st), -1)}
                             disabled={data.stats.indexOf(st) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move stat up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1567,7 +1675,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<StatItem>('stats', data.stats.indexOf(st), 1)}
                             disabled={data.stats.indexOf(st) === data.stats.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move stat down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1575,7 +1683,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<StatItem>('stats', st.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete stat"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1591,13 +1699,26 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
         )}
 
         {activeTab === 'extras' && (
-          <div className="space-y-6">
-            {/* Testimonials */}
+          <div className="space-y-8">
+            <div className="border-b border-line pb-5">
+              <h2 className="font-display text-4xl leading-none text-ink">Quotes, credentials &amp; settings</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted">
+                The supporting details: kind words from people you have worked with, certifications,
+                and what ships in your exported site.
+              </p>
+            </div>
+
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Testimonials ({data.testimonials.length})
-                </h2>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Testimonials{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.testimonials.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Use real quotes, with permission and a full name.</p>
+                </div>
                 <button
                   type="button"
                   onClick={() =>
@@ -1609,23 +1730,23 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       ],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-blue-500"
+                  className={sheetPrimaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Quote
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add quote
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full min-w-[540px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2">Quote</th>
                       <th className="px-2.5 py-2 w-36">Author</th>
                       <th className="px-2.5 py-2 w-40">Role</th>
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.testimonials.map((t) => (
                       <tr key={t.id}>
                         <td>
@@ -1635,7 +1756,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<TestimonialItem>('testimonials', t.id, { quote: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={t.author}
@@ -1644,19 +1765,19 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={t.role}
                             onChange={(e) => updateRow<TestimonialItem>('testimonials', t.id, { role: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<TestimonialItem>('testimonials', data.testimonials.indexOf(t), -1)}
                             disabled={data.testimonials.indexOf(t) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move testimonial up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1665,7 +1786,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<TestimonialItem>('testimonials', data.testimonials.indexOf(t), 1)}
                             disabled={data.testimonials.indexOf(t) === data.testimonials.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move testimonial down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1673,7 +1794,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<TestimonialItem>('testimonials', t.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete testimonial"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1687,11 +1808,17 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             {/* Certifications */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">
-                  Certifications & Awards ({data.certifications.length})
-                </h2>
+            <div className="space-y-3 border-t border-line pt-6">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className={sectionTitleClass}>
+                    Certifications &amp; awards{' '}
+                    <span className="font-sans text-base tabular-nums text-faint">
+                      ({data.certifications.length})
+                    </span>
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted">Include the issuer and year so each credential is easy to verify.</p>
+                </div>
                 <button
                   type="button"
                   onClick={() =>
@@ -1703,16 +1830,16 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       ],
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className={sheetSecondaryClass}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Cert
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add certification
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto rounded-[3px] border border-line bg-surface">
                 <table className="w-full min-w-[500px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] font-medium text-slate-400">
+                    <tr className="border-b border-line bg-paper-deep text-[11px] font-medium text-muted">
                       <th className="px-2.5 py-2">Name</th>
                       <th className="px-2.5 py-2">Issuer</th>
                       <th className="px-2.5 py-2 w-20">Year</th>
@@ -1720,7 +1847,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       <th className="px-2.5 py-2 w-9"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-line">
                     {data.certifications.map((c) => (
                       <tr key={c.id}>
                         <td>
@@ -1730,7 +1857,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             onChange={(e) => updateRow<CertificationItem>('certifications', c.id, { name: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={c.issuer}
@@ -1739,26 +1866,26 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             }
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={c.year}
                             onChange={(e) => updateRow<CertificationItem>('certifications', c.id, { year: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60">
+                        <td className="border-l border-line">
                           <input
                             className={cellInputClass}
                             value={c.url}
                             onChange={(e) => updateRow<CertificationItem>('certifications', c.id, { url: e.target.value })}
                           />
                         </td>
-                        <td className="border-l border-slate-800/60 text-center whitespace-nowrap">
+                        <td className="border-l border-line text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => moveRow<CertificationItem>('certifications', data.certifications.indexOf(c), -1)}
                             disabled={data.certifications.indexOf(c) === 0}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move certification up"
                           >
                             <ArrowUp className="w-3 h-3" />
@@ -1767,7 +1894,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             type="button"
                             onClick={() => moveRow<CertificationItem>('certifications', data.certifications.indexOf(c), 1)}
                             disabled={data.certifications.indexOf(c) === data.certifications.length - 1}
-                            className="p-1 text-slate-500 hover:text-slate-200 disabled:opacity-30"
+                            className="p-1 text-faint hover:text-ink disabled:opacity-30"
                             aria-label="Move certification down"
                           >
                             <ArrowDown className="w-3 h-3" />
@@ -1775,7 +1902,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                           <button
                             type="button"
                             onClick={() => removeRow<CertificationItem>('certifications', c.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400"
+                            className="p-1.5 text-faint hover:text-accent"
                             aria-label="Delete certification"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1789,11 +1916,12 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             {/* Section Visibility Toggles */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+            <div className="space-y-4 border-t border-line pt-6">
               <div>
-                <h2 className="text-xs font-semibold text-slate-200">Section Visibility</h2>
-                <p className="text-[11px] text-slate-500">
-                  Hide sections you don&apos;t want in the live preview or exported HTML.
+                <h3 className={sectionTitleClass}>Section visibility</h3>
+                <p className="mt-1.5 text-xs text-muted">
+                  Turn off anything you do not want in the live preview or exported HTML.
+                  Struck-through labels are hidden.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1815,10 +1943,10 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                       type="button"
                       onClick={() => toggleSection(sec.id)}
                       aria-pressed={!isHidden}
-                      className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
+                      className={`inline-flex min-h-[36px] cursor-pointer items-center rounded-[2px] border px-3 text-xs transition-colors ${
                         !isHidden
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                          : 'border-slate-700 bg-slate-950 text-slate-500 line-through'
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-line bg-surface text-muted line-through hover:border-line-strong hover:text-ink'
                       }`}
                     >
                       {sec.label}
@@ -1829,11 +1957,12 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             {/* SEO & OpenGraph Meta */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+            <div className="space-y-4 border-t border-line pt-6">
               <div>
-                <h2 className="text-xs font-semibold text-slate-200">SEO &amp; OpenGraph Metadata</h2>
-                <p className="text-[11px] text-slate-500">
-                  Optional overrides for your exported <code className="font-mono">index.html</code> social cards.
+                <h3 className={sectionTitleClass}>Search &amp; social cards</h3>
+                <p className="mt-1.5 text-xs text-muted">
+                  Optional overrides for your exported <code className="font-mono">index.html</code>{' '}
+                  search and social metadata.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1843,7 +1972,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     className={inputClass}
                     value={data.seo?.title ?? ''}
                     onChange={(e) => updateSeo('title', e.target.value)}
-                    placeholder="Defaults to Name — Role"
+                    placeholder="Defaults to your name and role"
                   />
                 </div>
                 <div>
@@ -1877,11 +2006,12 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
 
             {/* Privacy-friendly Analytics */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+            <div className="space-y-4 border-t border-line pt-6">
               <div>
-                <h2 className="text-xs font-semibold text-slate-200">Privacy-Friendly Analytics</h2>
-                <p className="text-[11px] text-slate-500">
-                  Optional cookieless tracking injected into exported portfolios only. Keep on None to ship zero trackers.
+                <h3 className={sectionTitleClass}>Privacy-friendly analytics</h3>
+                <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+                  Optional cookieless tracking injected into exported portfolios only. Leave the
+                  provider on None to ship zero trackers.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1927,7 +2057,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                 </div>
               </div>
               {(data.analytics?.provider ?? 'none') !== 'none' && (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-faint">
                   {data.analytics?.provider === 'plausible'
                     ? 'Loads https://plausible.io/js/script.js with your domain when a domain is set.'
                     : 'Loads your Umami script URL with the website ID when both fields are set.'}
@@ -1936,25 +2066,38 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* CSV Import Modal */}
       {csvModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-white">
-                Import {csvModal.target} from CSV
-              </h4>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="csv-import-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setCsvModal({ ...csvModal, open: false });
+          }}
+        >
+          <div className="w-full max-w-lg space-y-4 rounded-[3px] border border-line-strong bg-paper p-5 text-ink shadow-[0_24px_60px_rgb(27_25_21/0.18)]">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <div>
+                <h4 id="csv-import-title" className="font-display text-2xl leading-none capitalize text-ink">
+                  Import {csvModal.target} from CSV
+                </h4>
+                <p className="mt-1.5 text-xs text-muted">Paste rows or choose a file, then append them to your sheet.</p>
+              </div>
               <button
                 type="button"
                 onClick={() => setCsvModal({ ...csvModal, open: false })}
-                className="text-xs text-slate-400 hover:text-white"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-paper-deep hover:text-ink"
+                aria-label="Close CSV import"
               >
-                Close
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="rounded-[2px] bg-surface px-3 py-2 font-mono text-[11px] leading-relaxed text-muted">
               {csvModal.target === 'projects' &&
                 'Expected headers: title, category, summary, impact, tech, liveUrl, repoUrl, featured'}
               {csvModal.target === 'experience' &&
@@ -1963,20 +2106,25 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </p>
             <textarea
               rows={6}
-              className={inputClass + ' font-mono'}
+              className={inputClass + ' font-mono leading-relaxed'}
               value={csvInput}
               onChange={(e) => setCsvInput(e.target.value)}
               placeholder="Paste CSV text here..."
+              aria-label="CSV text"
             />
-            {csvStatus && <p className="text-xs text-rose-400">{csvStatus}</p>}
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <label className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300">
-                <Upload className="w-3.5 h-3.5" />
-                Upload .csv file
+            {csvStatus && (
+              <p role="status" className="text-xs leading-relaxed text-accent">
+                {csvStatus}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink">
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Choose a .csv file
                 <input
                   type="file"
                   accept=".csv,text/csv"
-                  className="hidden"
+                  className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
@@ -1989,9 +2137,9 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               <button
                 type="button"
                 onClick={handleImportCsv}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                className={sheetPrimaryClass}
               >
-                Append Rows
+                Append rows
               </button>
             </div>
           </div>

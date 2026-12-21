@@ -1,4 +1,5 @@
 import { escapeHtml } from './sanitize';
+import { getContrastForeground } from './color';
 
 /**
  * Resize and compress a user-selected image file into a lightweight data URL
@@ -51,8 +52,9 @@ export function buildSvgFaviconDataUrl(name: string, accentColor: string): strin
       ? parts[0].slice(0, 2).toUpperCase()
       : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 
-  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(accentColor) ? accentColor : '#2563eb';
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(accentColor) ? accentColor : '#B33A1B';
   const safeInitials = escapeHtml(initials);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${safeColor}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="system-ui,-apple-system,sans-serif" font-size="26" font-weight="700">${safeInitials}</text></svg>`;
+  const fg = getContrastForeground(safeColor);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="4" fill="${safeColor}"/><rect x="3" y="3" width="58" height="58" fill="none" stroke="${fg}" stroke-opacity="0.32" stroke-width="1"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="400">${safeInitials}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

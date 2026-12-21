@@ -35,7 +35,7 @@ export async function generateSiteBundle(data: PortfolioData, options: { siteUrl
   const siteUrl = normalizeSite(options.siteUrl || data.seo?.canonicalUrl);
   const owner = data.profile.name.trim() || 'Your Name';
   const role = data.profile.role.trim() || 'Portfolio';
-  const accent = safeAccentColor(data.accentColor, '#2563eb');
+  const accent = safeAccentColor(data.accentColor, '#B33A1B');
   const slugs = assignProjectSlugs(data.projects);
 
   const indexHtml = generateStandaloneHtml(data, {
@@ -70,7 +70,7 @@ export async function generateSiteBundle(data: PortfolioData, options: { siteUrl
   files.push({ name: 'sw.js', data: buildServiceWorker(String(Date.now())) });
 
   const homeOg = await renderOgPng(data, {
-    title: (data.seo?.title || '').trim() || `${owner} — ${role}`,
+    title: (data.seo?.title || '').trim() || `${owner} · ${role}`,
     subtitle: data.profile.tagline.trim() || data.profile.headline.trim(),
     accent,
     theme: data.theme,

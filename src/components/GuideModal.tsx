@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { BookOpen, Camera, Compass, Download, Layers, Rocket, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { BookOpen, Compass, X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface GuideModalProps {
@@ -9,6 +9,29 @@ interface GuideModalProps {
   onOpenTemplates: () => void;
   onStartTour: () => void;
 }
+
+const steps = [
+  {
+    num: '01',
+    title: 'Put your details in',
+    body: 'Work through the sheet on the left, or paste a résumé and let the parser fill what it can. Every field can be edited afterwards.',
+  },
+  {
+    num: '02',
+    title: 'Choose a layout',
+    body: 'Open the template gallery. Every layout uses the same sheet, so you can switch as often as you like without losing your work.',
+  },
+  {
+    num: '03',
+    title: 'Set the accent',
+    body: 'Each template has its own palette. Adjust the accent in the Tools panel to make the layout yours.',
+  },
+  {
+    num: '04',
+    title: 'Export a file',
+    body: 'Download a single HTML file with everything inline, or export a printable PDF resume. Host the HTML on any static server.',
+  },
+];
 
 export const GuideModal: React.FC<GuideModalProps> = ({
   open,
@@ -30,7 +53,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -39,106 +62,75 @@ export const GuideModal: React.FC<GuideModalProps> = ({
         aria-modal="true"
         aria-labelledby="studio-guide-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#27272A] bg-[#0B0D10] text-[#F5F2EB] shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[4px] border border-line-strong bg-surface text-ink shadow-[0_28px_70px_-24px_rgba(27,25,21,0.4)]"
       >
-        <div className="flex items-center justify-between border-b border-[#27272A] bg-[#13161C] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-            <h2 id="studio-guide-title" className="text-sm font-bold text-[#F5F2EB]">
-              How to Use FolioForge 3D
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-7 sm:py-5">
+          <div>
+            <h2 id="studio-guide-title" className="font-display text-3xl leading-none text-ink">
+              Using the studio
             </h2>
+            <p className="mt-2 text-sm text-muted">Four things to know before you start.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close guide"
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md text-[#9AA3AF] hover:bg-[#1E1E24] hover:text-[#F5F2EB] sm:min-h-[32px] sm:min-w-[32px]"
+            className="-mr-1 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="space-y-5 overflow-y-auto p-5 text-xs leading-relaxed text-[#D4D4D8]">
-          <div className="rounded-xl border border-[#27272A] bg-[#13161C] p-4">
-            <p className="font-semibold text-[#F5F2EB]">Why this studio is built for you</p>
-            <p className="mt-1 text-[#9AA3AF]">
-              FolioForge 3D turns a single structured data sheet and your photo into 32 distinct,
-              interactive 3D portfolio worlds. Everything runs 100% locally in your browser with zero
-              subscription fees, zero account lock-in, and one-click export to host free 24/7.
-            </p>
+        <div className="space-y-6 overflow-y-auto px-5 py-5 text-sm text-ink-soft sm:px-7 sm:py-6">
+          <p className="max-w-prose leading-relaxed">
+            FolioForge is a single-page portfolio editor. Your edits are saved in this browser, and
+            exports are plain files you own. Nothing is uploaded to a server.
+          </p>
+
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-line pt-5 sm:grid-cols-2">
+            {steps.map((step) => (
+              <div key={step.num}>
+                <span className="font-mono text-[11px] tabular-nums text-accent">{step.num}</span>
+                <h3 className="mt-1 text-sm font-semibold text-ink">{step.title}</h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">{step.body}</p>
+              </div>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#27272A] bg-[#13161C] p-4">
-              <div className="flex items-center gap-2 font-semibold text-[#F5F2EB]">
-                <Camera className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-                <span>1. Add Your Photo & Info</span>
-              </div>
-              <p className="mt-1.5 text-[#9AA3AF]">
-                Click <strong>Add Photo</strong> directly under the 3D stage (or in the Profile tab)
-                to animate your portrait inside every template. Use <strong>Paste Resume / Bio</strong> to
-                auto-fill your sheet in seconds.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#27272A] bg-[#13161C] p-4">
-              <div className="flex items-center gap-2 font-semibold text-[#F5F2EB]">
-                <Layers className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-                <span>2. Pick a Photo 3D World</span>
-              </div>
-              <p className="mt-1.5 text-[#9AA3AF]">
-                Press <kbd className="rounded border border-[#27272A] px-1 py-0.5 font-mono text-[10px]">Ctrl+K</kbd> or
-                click the template button in the header to browse 32 unique photo animations, each with
-                its own lighting, shader, and interactive toggle.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#27272A] bg-[#13161C] p-4">
-              <div className="flex items-center gap-2 font-semibold text-[#F5F2EB]">
-                <Download className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-                <span>3. Export HTML or PDF</span>
-              </div>
-              <p className="mt-1.5 text-[#9AA3AF]">
-                Click <strong>Export HTML</strong> for a single self-contained website file with zero
-                external dependencies, or open the <strong>Tools</strong> menu for a printable PDF
-                resume and JSON backup.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#27272A] bg-[#13161C] p-4">
-              <div className="flex items-center gap-2 font-semibold text-[#F5F2EB]">
-                <Rocket className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-                <span>4. Host Free 24/7</span>
-              </div>
-              <p className="mt-1.5 text-[#9AA3AF]">
-                Click <strong>Host Free 24/7</strong> for step-by-step free deployment to Cloudflare
-                Pages, Vercel, GitHub Pages, or Netlify with custom domain support.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#2DD4BF]/25 bg-[#2DD4BF]/5 p-3.5 text-[11px] text-[#B5B0A6]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF]" aria-hidden="true" />
+          <div className="border-t border-line pt-5 text-[13px] leading-relaxed text-muted">
             <p>
-              <strong>Privacy & Speed:</strong> Your data stays in your browser&apos;s local storage,
-              3D physics/wave math runs in a 1.6 KB Rust WebAssembly kernel, and reduced-motion
-              preferences are respected automatically.
+              <kbd className="rounded-[2px] border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">
+                Ctrl K
+              </kbd>{' '}
+              opens the command palette for actions, tabs, and templates.{' '}
+              <kbd className="rounded-[2px] border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">
+                Ctrl Z
+              </kbd>{' '}
+              undoes the last change and{' '}
+              <kbd className="rounded-[2px] border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">
+                Ctrl S
+              </kbd>{' '}
+              exports the current HTML.
+            </p>
+            <p className="mt-2">
+              Motion in the 3D scenes follows your system's reduced-motion setting, and the preview
+              can be paused at any time.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#27272A] bg-[#13161C] px-5 py-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-paper px-5 py-4 sm:px-7">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onStartTour();
               }}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-3 py-1.5 text-xs font-semibold text-[#2DD4BF] hover:bg-[#2DD4BF]/20"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[2px] text-sm font-medium text-accent underline decoration-accent/35 underline-offset-4 transition-colors hover:decoration-accent"
             >
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              Start Step-by-Step Tour
+              <Compass className="h-4 w-4" aria-hidden="true" />
+              Take the tour
             </button>
             <button
               type="button"
@@ -146,16 +138,16 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                 onClose();
                 onOpenTemplates();
               }}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#27272A] bg-[#0B0D10] px-3 py-1.5 text-xs font-semibold text-[#F5F2EB] hover:bg-[#1E1E24]"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[2px] text-sm text-ink-soft underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
-              Browse 32 Templates
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Browse templates
             </button>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] cursor-pointer rounded-md bg-[#2DD4BF] px-4 py-1.5 text-xs font-semibold text-[#04201C] hover:opacity-90"
+            className="inline-flex min-h-[40px] cursor-pointer items-center rounded-[2px] bg-accent px-4 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
           >
             Got it
           </button>

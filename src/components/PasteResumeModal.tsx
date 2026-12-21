@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, ClipboardCopy, FileText, Sparkles, Upload, X } from 'lucide-react';
+import { Check, ClipboardCopy, FileText, Upload, X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import type { PortfolioData } from '../types/portfolio';
 import { extractResumeTextFromFile } from '../utils/extractResumeText';
@@ -266,7 +266,7 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(27,25,21,0.45)] p-4"
       onClick={onClose}
     >
       <div
@@ -275,34 +275,32 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
         aria-modal="true"
         aria-labelledby="paste-resume-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#27272A] bg-[#13161C] text-[#E8EAED] shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[4px] border border-line-strong bg-surface text-ink shadow-[0_28px_70px_-24px_rgba(27,25,21,0.45)]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#27272A] px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-            <h2 id="paste-resume-title" className="text-sm font-bold text-[#F5F2EB]">
-              Paste Resume / Bio &rarr; Auto-Fill Sheet
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <FileText className="h-4 w-4 text-accent" aria-hidden="true" />
+            <h2 id="paste-resume-title" className="font-display text-xl leading-none text-ink">
+              Paste a resume or bio
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close paste resume dialog"
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md text-[#9AA3AF] hover:bg-[#1E1E24] hover:text-[#F5F2EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[32px] sm:min-w-[32px]"
+            aria-label="Close resume import dialog"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="resume-paste-input" className="text-xs font-medium text-[#9AA3AF]">
-                Paste your resume, LinkedIn profile text, or short bio (processed locally in browser)
+        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <label htmlFor="resume-paste-input" className="text-xs text-muted">
+                Plain text from a resume, LinkedIn profile, or short bio. Parsed in your browser.
               </label>
-              <span className="font-mono text-[11px] tabular-nums text-[#9AA3AF]">
+              <span className="font-mono text-[11px] tabular-nums text-faint">
                 {rawText.length.toLocaleString()} / {MAX_RESUME_CHARS.toLocaleString()} chars
               </span>
             </div>
@@ -313,87 +311,76 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
               value={rawText}
               onChange={handleTextChange}
               maxLength={MAX_RESUME_CHARS}
-              placeholder="Paste plain text here (e.g., Name, Role, Email, GitHub/LinkedIn URLs, About, Experience, Projects, Skills, Education)..."
-              className="w-full rounded-lg border border-[#27272A] bg-[#0B0D10] p-3 text-xs text-[#E8EAED] placeholder-[#6B7280] focus:border-[#2DD4BF] focus:outline-none"
+              placeholder="Name, role, email, links, about, experience, projects, skills, education."
+              className="w-full resize-y rounded-[2px] border border-line bg-paper p-3 text-sm leading-relaxed text-ink placeholder:text-faint focus:border-accent focus:outline-none"
             />
             {isAtCap && (
-              <p role="status" className="text-xs font-medium text-amber-400">
-                Input capped at 50,000 characters. Extra text was truncated.
+              <p role="status" className="text-xs text-accent">
+                Input capped at 50,000 characters. Extra text was trimmed.
               </p>
             )}
           </div>
 
-          {/* Two Paths: Heuristic Parse vs Copy AI Prompt */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {fileError && (
-              <p role="alert" className="text-xs font-medium text-rose-400">
-                {fileError}
-              </p>
-            )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button
+              type="button"
+              onClick={handleParse}
+              disabled={!rawText.trim() || readingFile}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[2px] bg-accent px-4 py-2 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Extract fields
+            </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleParse}
-                disabled={!rawText.trim() || readingFile}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md bg-[#2DD4BF] px-4 py-2 text-xs font-semibold text-[#04201C] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[36px]"
-              >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Parse &amp; Review
-              </button>
+            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[2px] border border-line bg-paper px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-line-strong">
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              {readingFile ? 'Reading file...' : 'Upload PDF or TXT'}
+              <input
+                type="file"
+                accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                className="sr-only"
+                onChange={handleResumeFileUpload}
+                disabled={readingFile}
+              />
+            </label>
 
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#27272A] bg-[#0B0D10] px-3 py-2 text-xs font-medium text-[#E8EAED] hover:bg-[#1E1E24] sm:min-h-[36px]">
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                {readingFile ? 'Reading...' : 'Upload PDF / TXT'}
-                <input
-                  type="file"
-                  accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-                  className="sr-only"
-                  onChange={handleResumeFileUpload}
-                  disabled={readingFile}
-                />
-              </label>
-            </div>
-
-            {fileError && (
-              <p role="alert" className="text-xs font-medium text-rose-400">
-                {fileError}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopyAiPrompt}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#27272A] bg-[#0B0D10] px-3 py-2 text-xs font-medium text-[#E8EAED] hover:bg-[#1E1E24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[36px]"
-              >
-                {copiedPrompt ? (
-                  <Check className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
-                ) : (
-                  <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {copiedPrompt ? 'AI Prompt Copied — Paste JSON via Load' : 'Copy AI Prompt (JSON)'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleCopyAiPrompt}
+              title="Copies a plain-text prompt you can paste into any assistant to format your resume as JSON."
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[2px] border border-line bg-paper px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-line-strong"
+            >
+              {copiedPrompt ? (
+                <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              ) : (
+                <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {copiedPrompt ? 'Prompt copied' : 'Copy formatting prompt'}
+            </button>
           </div>
 
-          {/* Review Panel */}
+          {fileError && (
+            <p role="alert" className="text-xs text-accent">
+              {fileError}
+            </p>
+          )}
+
           {parsed && counts && (
-            <div className="space-y-3 rounded-xl border border-[#27272A] bg-[#0B0D10] p-4">
+            <div className="space-y-3 rounded-[2px] border border-line bg-paper p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#F5F2EB]">
-                  Review Extracted Data (Zero Fabrication)
-                </h3>
-                <div className="flex items-center gap-3 text-xs">
+                <div>
+                  <h3 className="text-sm font-medium text-ink">Review extracted fields</h3>
+                  <p className="mt-0.5 text-[11px] text-muted">Nothing changes until you apply.</p>
+                </div>
+                <div className="flex items-center gap-4 text-xs">
                   <label className="inline-flex cursor-pointer items-center gap-1.5">
                     <input
                       type="radio"
                       name="apply-mode"
                       checked={applyMode === 'fill_empty'}
                       onChange={() => setApplyMode('fill_empty')}
-                      className="accent-[#2DD4BF]"
+                      className="accent-accent"
                     />
-                    <span>Fill empty fields only</span>
+                    <span>Fill empty fields</span>
                   </label>
                   <label className="inline-flex cursor-pointer items-center gap-1.5">
                     <input
@@ -401,18 +388,18 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
                       name="apply-mode"
                       checked={applyMode === 'replace'}
                       onChange={() => setApplyMode('replace')}
-                      className="accent-[#2DD4BF]"
+                      className="accent-accent"
                     />
                     <span>Replace</span>
                   </label>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#27272A] rounded-lg border border-[#27272A]">
+              <div className="divide-y divide-line rounded-[2px] border border-line bg-surface">
                 {sectionRows.map((row) => (
                   <label
                     key={row.key}
-                    className="flex cursor-pointer items-center justify-between px-3 py-2 text-xs hover:bg-[#13161C]"
+                    className="flex cursor-pointer items-center justify-between px-3 py-2 text-xs hover:bg-paper"
                   >
                     <span className="inline-flex items-center gap-2">
                       <input
@@ -422,15 +409,11 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
                         onChange={(e) =>
                           setSelected((prev) => ({ ...prev, [row.key]: e.target.checked }))
                         }
-                        className="h-3.5 w-3.5 accent-[#2DD4BF]"
+                        className="h-3.5 w-3.5 accent-accent"
                       />
-                      <span className={row.count === 0 ? 'text-[#6B7280]' : 'text-[#E8EAED]'}>
-                        {row.label}
-                      </span>
+                      <span className={row.count === 0 ? 'text-faint' : 'text-ink'}>{row.label}</span>
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-[#2DD4BF]">
-                      {row.count}
-                    </span>
+                    <span className="font-mono text-xs tabular-nums text-accent">{row.count}</span>
                   </label>
                 ))}
               </div>
@@ -439,14 +422,14 @@ export const PasteResumeModal: React.FC<PasteResumeModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[#27272A] px-3 py-1.5 text-xs font-medium text-[#9AA3AF] hover:text-[#F5F2EB] sm:min-h-[34px]"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[2px] px-3 py-1.5 text-xs text-muted transition-colors hover:text-ink"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleApply}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md bg-[#2DD4BF] px-4 py-1.5 text-xs font-semibold text-[#04201C] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] sm:min-h-[34px]"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[2px] bg-accent px-4 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
                 >
                   Apply to Data Sheet
                 </button>

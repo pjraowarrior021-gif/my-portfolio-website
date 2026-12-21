@@ -57,18 +57,18 @@ export const R3FStage: React.FC<R3FStageProps> = ({
       <div
         role="img"
         aria-label={`${template.name} 3D fallback visual`}
-        className="flex h-full w-full items-center justify-center rounded-xl border p-6 text-center"
+        className="flex h-full w-full items-center justify-center rounded-[2px] border p-6 text-center"
         style={{
           borderColor: template.palette.border,
-          background: `radial-gradient(circle at 50% 45%, ${template.palette.accent}22, ${template.palette.surface} 72%)`,
+          backgroundColor: template.palette.surface,
         }}
       >
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold" style={{ color: template.palette.accent }}>
+          <p className="text-xs font-medium" style={{ color: template.palette.accent }}>
             {template.name}
           </p>
-          <p className="text-[11px]" style={{ color: template.palette.muted }}>
-            WebGL context paused or unavailable. Static fallback active.
+          <p className="text-[11px] leading-relaxed" style={{ color: template.palette.muted }}>
+            The 3D scene is paused while WebGL is unavailable.
           </p>
           <button
             type="button"
@@ -76,14 +76,14 @@ export const R3FStage: React.FC<R3FStageProps> = ({
               setContextLost(false);
               setCanvasKey((k) => k + 1);
             }}
-            className="cursor-pointer rounded-md border px-3 py-1 text-[11px] font-semibold transition-opacity hover:opacity-90"
+            className="cursor-pointer rounded-[2px] border px-3 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80"
             style={{
               borderColor: template.palette.border,
               backgroundColor: template.palette.bg,
               color: template.palette.text,
             }}
           >
-            Restore 3D Scene
+            Restore 3D scene
           </button>
         </div>
       </div>

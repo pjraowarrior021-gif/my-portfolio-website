@@ -27,7 +27,7 @@ export const ReelModal: React.FC<ReelModalProps> = ({ src, poster, title, theme,
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-[rgba(15,14,11,0.72)] p-4"
       onClick={onClose}
     >
       <div
@@ -36,22 +36,27 @@ export const ReelModal: React.FC<ReelModalProps> = ({ src, poster, title, theme,
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl overflow-hidden rounded-2xl border"
-        style={{ borderColor: theme.border, backgroundColor: theme.surface, color: theme.text, fontFamily: theme.bodyFont }}
+        className="w-full max-w-3xl overflow-hidden rounded-[3px] border"
+        style={{
+          borderColor: theme.border,
+          backgroundColor: theme.surface,
+          color: theme.text,
+          fontFamily: theme.bodyFont,
+        }}
       >
-        <div className="flex items-center justify-between gap-3 border-b px-4 py-3" style={{ borderColor: theme.border }}>
-          <p
-            className="text-[11px] font-semibold uppercase tracking-[0.16em]"
-            style={{ color: theme.accent, fontFamily: theme.monoFont }}
-          >
+        <div
+          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          style={{ borderColor: theme.border }}
+        >
+          <p className="text-xs" style={{ color: theme.muted, fontFamily: theme.monoFont }}>
             {title}
           </p>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close showreel"
-            className="inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-lg border"
-            style={{ borderColor: theme.border }}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[2px] border bg-transparent"
+            style={{ borderColor: theme.border, color: theme.text }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

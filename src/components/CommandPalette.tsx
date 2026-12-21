@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Command, CornerDownLeft, Layers, Search, Star, X } from 'lucide-react';
+import { Bookmark, Command, CornerDownLeft, Layers, Search, X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { TEMPLATE_REGISTRY } from '../templates/registry';
 
@@ -84,7 +84,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         kind: 'template' as const,
         id: `tpl-${t.slug}`,
         slug: t.slug,
-        group: favorites.includes(t.slug) ? ('Pinned Template' as const) : ('3D Template' as const),
+        group: favorites.includes(t.slug) ? ('Pinned template' as const) : ('Template' as const),
         label: t.name,
         hint: `${t.category} / ${t.signatureFeature}`,
         isFav: favorites.includes(t.slug),
@@ -125,7 +125,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0B0D10]/80 p-4 pt-16 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim p-4 pt-[10vh] backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -134,10 +134,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         aria-modal="true"
         aria-label="Command palette"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-white/10 bg-[#13161C] text-[#E8EAED] shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-[4px] border border-line-strong bg-surface text-ink shadow-[0_28px_70px_-24px_rgba(27,25,21,0.4)]"
       >
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-3.5 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-[#9AA3AF]" aria-hidden="true" />
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+          <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             role="combobox"
@@ -150,14 +150,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search actions, sheet tabs, themes, or 3D templates..."
-            className="w-full bg-transparent text-xs text-[#E8EAED] placeholder-[#9AA3AF] focus:outline-none"
+            placeholder="Search actions, tabs, and templates…"
+            aria-label="Search commands and templates"
+            className="min-w-0 flex-1 rounded-[2px] bg-transparent py-1 text-sm text-ink placeholder:text-faint"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded text-[#9AA3AF] hover:bg-white/5 hover:text-[#E8EAED]"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -166,11 +167,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         <ul
           id="command-palette-list"
           role="listbox"
-          className="max-h-80 overflow-y-auto divide-y divide-white/[0.04] p-1.5"
+          aria-label="Commands and templates"
+          className="max-h-[56vh] overflow-y-auto py-1.5"
         >
           {items.length === 0 ? (
-            <li className="px-3 py-6 text-center text-xs text-[#9AA3AF]">
-              No matching commands or templates.
+            <li className="px-4 py-10 text-center text-sm text-muted">
+              Nothing matches “{query.trim()}”. Try “export”, “sheet”, or a layout name.
             </li>
           ) : (
             items.map((item, idx) => {
@@ -186,33 +188,31 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     item.onRun();
                     if (item.kind === 'command') onClose();
                   }}
-                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors ${
-                    selected ? 'bg-[#2DD4BF]/15 text-[#E8EAED]' : 'text-[#E8EAED] hover:bg-white/5'
+                  className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors ${
+                    selected ? 'bg-accent-soft text-ink' : 'text-ink-soft hover:bg-paper'
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     {item.kind === 'template' ? (
-                      <Layers className="h-3.5 w-3.5 shrink-0 text-[#2DD4BF]" aria-hidden="true" />
+                      <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                     ) : (
-                      <Command className="h-3.5 w-3.5 shrink-0 text-[#9AA3AF]" aria-hidden="true" />
+                      <Command className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-medium">
+                      <p className="flex items-center gap-2 truncate text-[13px] font-medium text-ink">
                         {item.label}
                         {item.kind === 'template' && item.isActive && (
-                          <span className="ml-2 rounded bg-[#2DD4BF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#04201C]">
-                            ACTIVE
-                          </span>
+                          <span className="font-mono text-[10px] font-normal text-accent">Current</span>
                         )}
                       </p>
                       {item.hint && (
-                        <p className="truncate text-[11px] text-[#9AA3AF]">{item.hint}</p>
+                        <p className="truncate text-[11px] text-muted">{item.hint}</p>
                       )}
                     </div>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="rounded border border-white/10 bg-[#0B0D10] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA3AF]">
+                    <span className="hidden font-mono text-[10px] text-muted sm:inline">
                       {item.group}
                     </span>
                     {item.kind === 'template' && (
@@ -222,12 +222,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           e.stopPropagation();
                           onToggleFavorite(item.slug);
                         }}
-                        aria-label={item.isFav ? `Unpin ${item.label}` : `Pin ${item.label}`}
-                        className={`cursor-pointer rounded p-1 ${
-                          item.isFav ? 'text-[#2DD4BF]' : 'text-[#9AA3AF] hover:text-[#E8EAED]'
+                        aria-label={item.isFav ? `Unpin ${item.label}` : `Pin ${item.label} to the top`}
+                        aria-pressed={item.isFav}
+                        className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] transition-colors ${
+                          item.isFav
+                            ? 'text-accent hover:bg-accent-soft'
+                            : 'text-muted hover:bg-paper-deep hover:text-ink'
                         }`}
                       >
-                        <Star
+                        <Bookmark
                           className="h-3.5 w-3.5"
                           fill={item.isFav ? 'currentColor' : 'none'}
                           aria-hidden="true"
@@ -241,10 +244,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </ul>
 
-        <div className="flex items-center justify-between border-t border-white/10 bg-[#0B0D10] px-3.5 py-2 font-mono text-[10px] text-[#9AA3AF]">
-          <span>Up/Down to navigate, Enter to run</span>
-          <span className="inline-flex items-center gap-1">
-            <CornerDownLeft className="h-3 w-3" aria-hidden="true" /> Esc to close
+        <div className="flex items-center justify-between gap-3 border-t border-line bg-paper px-4 py-2.5 font-mono text-[10px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="rounded-[2px] border border-line bg-surface px-1.5 py-0.5">Up</kbd>
+            <kbd className="rounded-[2px] border border-line bg-surface px-1.5 py-0.5">Down</kbd>
+            to move
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CornerDownLeft className="h-3 w-3" aria-hidden="true" />
+            to run
+            <kbd className="ml-2 rounded-[2px] border border-line bg-surface px-1.5 py-0.5">Esc</kbd>
+            to close
           </span>
         </div>
       </div>

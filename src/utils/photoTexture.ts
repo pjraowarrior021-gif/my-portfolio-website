@@ -7,37 +7,15 @@ function createFallbackPortraitTexture(name: string, accent: string, bg: string,
   canvas.height = 640;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    // Editorial gradient backdrop
-    const grad = ctx.createLinearGradient(0, 0, 512, 640);
-    grad.addColorStop(0, bg);
-    grad.addColorStop(1, '#111318');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 640);
 
-    // Subtle architectural grid
-    ctx.strokeStyle = `${accent}28`;
-    ctx.lineWidth = 1;
-    for (let x = 48; x < 512; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 640);
-      ctx.stroke();
-    }
-    for (let y = 48; y < 640; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(512, y);
-      ctx.stroke();
-    }
+    // Hairline frame inset from the edge, like a tipped-in book plate.
+    ctx.strokeStyle = `${text}33`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, 456, 584);
 
-    // Accent halo ring
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(256, 280, 128, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Monogram initials
+    // Monogram initials.
     const initials = (name || 'YN')
       .split(/\s+/)
       .filter(Boolean)
@@ -45,16 +23,15 @@ function createFallbackPortraitTexture(name: string, accent: string, bg: string,
       .map((s) => s[0].toUpperCase())
       .join('');
 
-    ctx.fillStyle = text;
-    ctx.font = '700 104px Georgia, serif';
+    ctx.fillStyle = accent;
+    ctx.font = '400 132px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(initials || 'FF', 256, 284);
+    ctx.fillText(initials || 'FF', 256, 290);
 
-    // Subtle prompt label at bottom
-    ctx.fillStyle = `${text}AA`;
-    ctx.font = '600 18px ui-monospace, monospace';
-    ctx.fillText('UPLOAD PHOTO IN PROFILE', 256, 560);
+    ctx.fillStyle = `${text}99`;
+    ctx.font = '400 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('Portrait', 256, 548);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

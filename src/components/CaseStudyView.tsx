@@ -33,6 +33,10 @@ function splitParagraphs(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+function isHttpUrl(value: string | null): value is string {
+  return Boolean(value && /^https?:\/\//i.test(value));
+}
+
 export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
   data,
   project,
@@ -85,7 +89,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
   const repoUrl = safeUrl(project.repoUrl);
   const coverUrl = safeImageUrl(project.imageUrl);
   const rawVideo = safeUrl(project.videoUrl);
-  const videoUrl = rawVideo && /^https?:\/\//i.test(rawVideo) ? rawVideo : null;
+  const videoUrl = isHttpUrl(rawVideo) ? rawVideo : null;
   const videoPoster = safeImageUrl(project.videoPosterUrl);
 
   const metrics = useMemo(
@@ -112,6 +116,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
   ].filter((block) => block.body.trim().length > 0);
 
   const safeEmail = data.profile.email.trim();
+  const roleLabel = project.role?.trim();
 
   return (
     <div
@@ -123,15 +128,15 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
       style={{ backgroundColor: theme.overlayBg, color: theme.text, fontFamily: theme.bodyFont }}
     >
       <div
-        className="sticky top-0 z-10 border-b backdrop-blur-md"
-        style={{ borderColor: theme.border, backgroundColor: `${theme.overlayBg}EE` }}
+        className="sticky top-0 z-10 border-b"
+        style={{ borderColor: theme.border, backgroundColor: theme.overlayBg }}
       >
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 bg-transparent px-0 text-xs underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+            style={{ color: theme.text }}
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to portfolio
@@ -140,55 +145,56 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close case study"
-            className="inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[2px] border bg-transparent transition-colors"
+            style={{ borderColor: theme.border, color: theme.text }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div ref={dialogRef} className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8">
+      <div ref={dialogRef} className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14">
         <p
-          className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em]"
+          className="mb-4 text-xs"
           style={{ color: theme.accent, fontFamily: theme.monoFont }}
         >
-          {project.category || 'Selected Work'}
+          {project.category || 'Case study'}
+          {roleLabel ? ` / ${roleLabel}` : ''}
         </p>
         <h2
           id="case-study-title"
-          className="mb-4 max-w-[18ch] text-4xl font-bold leading-[1.04] tracking-[-0.02em] sm:text-6xl"
-          style={{ fontFamily: theme.displayFont }}
+          className="mb-5 max-w-[18ch] text-[2.6rem] leading-[1.02] sm:text-6xl"
+          style={{ fontFamily: theme.displayFont, fontWeight: 400 }}
         >
           {project.title || 'Project'}
         </h2>
         {project.summary && (
-          <p className="mb-6 max-w-[62ch] text-base leading-relaxed sm:text-lg" style={{ color: theme.muted }}>
+          <p className="mb-7 max-w-[60ch] text-lg leading-[1.65]" style={{ color: theme.muted }}>
             {project.summary}
           </p>
         )}
 
-        {(liveUrl || repoUrl) && (
-          <div className="mb-5 flex flex-wrap gap-2.5">
-            {liveUrl && (
+        {(isHttpUrl(liveUrl) || isHttpUrl(repoUrl)) && (
+          <div className="mb-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {isHttpUrl(liveUrl) && (
               <a
                 href={liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[2px] px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90"
                 style={{ backgroundColor: theme.accent, color: theme.accentFg }}
               >
-                Live demo
+                Visit live site
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
-            {repoUrl && (
+            {isHttpUrl(repoUrl) && (
               <a
                 href={repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-4 py-2.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-sm underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+                style={{ color: theme.text }}
               >
                 <Github className="h-3.5 w-3.5" aria-hidden="true" />
                 Source code
@@ -197,78 +203,76 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
           </div>
         )}
 
-        {(project.role?.trim() || tech.length > 0) && (
-          <div className="mb-8 flex flex-wrap gap-2">
-            {project.role?.trim() && (
-              <span
-                className="rounded-md border px-2.5 py-1 text-[11px] font-medium"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface, color: theme.muted, fontFamily: theme.monoFont }}
-              >
-                Role: {project.role.trim()}
-              </span>
-            )}
-            {tech.map((item) => (
-              <span
-                key={item}
-                className="rounded-md border px-2.5 py-1 text-[11px] font-medium"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface, color: theme.muted, fontFamily: theme.monoFont }}
-              >
-                {item}
-              </span>
-            ))}
-          </div>
+        {tech.length > 0 && (
+          <p
+            className="mb-8 border-t pt-4 text-[11px] leading-relaxed"
+            style={{ borderColor: theme.border, color: theme.muted, fontFamily: theme.monoFont }}
+          >
+            {tech.join(', ')}
+          </p>
         )}
 
         {coverUrl && (
           <img
             src={coverUrl}
             alt={project.imageAlt?.trim() || project.title || 'Project cover'}
-            className="mb-9 aspect-video w-full rounded-2xl border object-cover"
+            className="mb-10 aspect-video w-full rounded-[2px] border object-cover"
             style={{ borderColor: theme.border, backgroundColor: theme.surface }}
           />
         )}
 
         {metrics.length > 0 && (
-          <div
-            className="mb-10 grid gap-3"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}
+          <dl
+            className="mb-12 grid gap-x-8 gap-y-6 border-t pt-5"
+            style={{
+              borderColor: theme.border,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            }}
             aria-label="Outcomes"
           >
             {metrics.map((metric) => (
-              <div
-                key={metric.id}
-                className="rounded-xl border p-4"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface }}
-              >
-                <div
-                  className="text-2xl font-bold leading-tight tabular-nums"
-                  style={{ color: theme.accent, fontFamily: theme.monoFont }}
+              <div key={metric.id}>
+                <dd
+                  className="text-[2rem] leading-none tabular-nums"
+                  style={{ color: theme.accent, fontFamily: theme.displayFont }}
                 >
                   {metric.value}
-                </div>
-                <div className="mt-1 text-[11px]" style={{ color: theme.muted }}>
+                </dd>
+                <dt
+                  className="mt-2 text-[11px]"
+                  style={{ color: theme.muted, fontFamily: theme.monoFont }}
+                >
                   {metric.label}
-                </div>
+                </dt>
               </div>
             ))}
-          </div>
+          </dl>
         )}
 
-        <div className="space-y-9">
+        <div>
           {blocks.map((block) => (
-            <section key={block.title}>
-              <h3 className="mb-3 text-2xl font-bold leading-tight" style={{ fontFamily: theme.displayFont }}>
+            <section
+              key={block.title}
+              className="grid grid-cols-1 gap-x-8 gap-y-3 border-t py-7 md:grid-cols-12"
+              style={{ borderColor: theme.border }}
+            >
+              <h3
+                className="text-2xl leading-tight md:col-span-4"
+                style={{ fontFamily: theme.displayFont, fontWeight: 400 }}
+              >
                 {block.title}
               </h3>
-              {splitParagraphs(block.body).map((paragraph, index) => (
-                <p
-                  key={index}
-                  className="mb-3 max-w-[68ch] whitespace-pre-line text-sm leading-relaxed"
-                  style={{ color: theme.muted }}
-                >
-                  {paragraph}
-                </p>
-              ))}
+              <div className="md:col-span-8">
+                {splitParagraphs(block.body).map((paragraph, index) => (
+                  <p
+                    key={index}
+                    className="mb-3 max-w-[62ch] whitespace-pre-line text-base leading-[1.7] last:mb-0"
+                    style={{ color: theme.muted }}
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
             </section>
           ))}
         </div>
@@ -281,7 +285,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
             playsInline
             preload="metadata"
             poster={videoPoster || undefined}
-            className="mt-10 w-full rounded-2xl border bg-black"
+            className="mt-6 w-full rounded-[2px] border bg-black"
             style={{ borderColor: theme.border }}
           >
             <source src={videoUrl} type="video/mp4" />
@@ -291,7 +295,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
 
         {gallery.length > 0 && (
           <div
-            className="mt-10 grid gap-3"
+            className="mt-8 grid gap-3"
             style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}
           >
             {gallery.map((item, index) => (
@@ -301,7 +305,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
                 alt={item.alt}
                 loading="lazy"
                 decoding="async"
-                className="aspect-[4/3] w-full rounded-xl border object-cover"
+                className="aspect-[4/3] w-full rounded-[2px] border object-cover"
                 style={{ borderColor: theme.border, backgroundColor: theme.surface }}
               />
             ))}
@@ -309,22 +313,28 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
         )}
 
         {hasPager && (
-          <nav aria-label="More projects" className="mt-14 grid grid-cols-1 gap-3 border-t pt-6 sm:grid-cols-2" style={{ borderColor: theme.border }}>
+          <nav
+            aria-label="More projects"
+            className="mt-16 grid grid-cols-1 gap-6 border-t pt-6 sm:grid-cols-2"
+            style={{ borderColor: theme.border }}
+          >
             {prevProject && (
               <button
                 type="button"
                 onClick={goPrev}
-                className="group flex cursor-pointer flex-col gap-1 rounded-xl border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+                className="group flex cursor-pointer flex-col items-start gap-1.5 bg-transparent p-0 text-left"
               >
                 <span
-                  className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
+                  className="inline-flex items-center gap-1.5 text-[11px]"
                   style={{ color: theme.muted, fontFamily: theme.monoFont }}
                 >
-                  <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-                  Previous
+                  <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+                  Previous project
                 </span>
-                <span className="text-sm font-semibold" style={{ fontFamily: theme.displayFont }}>
+                <span
+                  className="text-xl leading-tight underline-offset-4 group-hover:underline"
+                  style={{ fontFamily: theme.displayFont }}
+                >
                   {prevProject.title}
                 </span>
               </button>
@@ -333,17 +343,19 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
               <button
                 type="button"
                 onClick={goNext}
-                className="group flex cursor-pointer flex-col gap-1 rounded-xl border p-4 text-right transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:col-start-2"
-                style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+                className="group flex cursor-pointer flex-col items-start gap-1.5 bg-transparent p-0 text-left sm:items-end"
               >
                 <span
-                  className="inline-flex items-center justify-end gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
+                  className="inline-flex items-center gap-1.5 text-[11px]"
                   style={{ color: theme.muted, fontFamily: theme.monoFont }}
                 >
-                  Next
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  Next project
+                  <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
-                <span className="text-sm font-semibold" style={{ fontFamily: theme.displayFont }}>
+                <span
+                  className="text-xl leading-tight underline-offset-4 group-hover:underline sm:text-right"
+                  style={{ fontFamily: theme.displayFont }}
+                >
                   {nextProject.title}
                 </span>
               </button>
@@ -351,20 +363,21 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
           </nav>
         )}
 
-        {(safeEmail || safeUrl(data.profile.bookingUrl)) && (
-          <div className="mt-12 flex flex-wrap items-center gap-3 border-t pt-8" style={{ borderColor: theme.border }}>
+        {safeEmail && (
+          <div
+            className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6"
+            style={{ borderColor: theme.border }}
+          >
             <p className="text-sm" style={{ color: theme.muted }}>
-              Interested in similar work?
+              Have a similar problem in mind?
             </p>
-            {safeEmail && (
-              <a
-                href={`mailto:${safeEmail}`}
-                className="inline-flex min-h-[40px] items-center rounded-lg px-4 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ backgroundColor: theme.accent, color: theme.accentFg }}
-              >
-                Start a conversation
-              </a>
-            )}
+            <a
+              href={`mailto:${safeEmail}`}
+              className="inline-flex min-h-[40px] items-center rounded-[2px] px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90"
+              style={{ backgroundColor: theme.accent, color: theme.accentFg }}
+            >
+              Send an email
+            </a>
           </div>
         )}
       </div>
