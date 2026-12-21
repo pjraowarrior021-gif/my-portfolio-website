@@ -28,6 +28,7 @@ export interface ExportRenderContext {
   bundle: boolean;
   slugFor: (id: string, title: string) => string;
   accent: string;
+  worldSnapshotSrc?: string | null;
 }
 
 export function getInitials(name: string): string {
@@ -156,8 +157,10 @@ export function buildHeroSection(ctx: ExportRenderContext): string {
     .filter(Boolean)
     .join('');
 
-  const portrait = avatar
-    ? `<div class="portrait"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="480" height="380" /></div>`
+  const portrait = ctx.worldSnapshotSrc
+    ? `<div class="portrait"><img src="${esc(ctx.worldSnapshotSrc)}" alt="${esc(`${name} 3D stage snapshot`)}" width="480" height="600" /></div>`
+    : avatar
+      ? `<div class="portrait"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="480" height="380" /></div>`
     : `<div class="portrait">
         <div class="portrait-fallback">
           <p class="portrait-loc">${esc(data.profile.location || 'Portfolio')}</p>

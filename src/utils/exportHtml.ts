@@ -4,6 +4,7 @@ import { assignProjectSlugs, buildJsonLd, slugify } from './exportSeo';
 import { buildExportScript } from './exportScript';
 import { buildMobileNav, buildHeroSection, buildMainContent, buildSiteHeader, isHttp, type ExportRenderContext } from './exportSections';
 import { buildExportCss } from './exportStyles';
+import { buildCustomFontExport } from './fonts';
 import { buildOverlays } from './exportModals';
 import { buildSvgFaviconDataUrl } from './image';
 import { escapeHtml as escapeText, safeAccentColor, safeImageUrl, safeUrl } from './sanitize';
@@ -13,6 +14,8 @@ export interface ExportOptions {
   mode?: 'single' | 'bundle';
   siteUrl?: string;
   slugs?: Map<string, string>;
+  includeWorldSnapshot?: boolean;
+  worldSnapshotDataUrl?: string | null;
 }
 
 export function generateStandaloneHtml(data: PortfolioData, options: ExportOptions = {}): string {
@@ -49,7 +52,15 @@ export function generateStandaloneHtml(data: PortfolioData, options: ExportOptio
   const umamiRaw = data.analytics?.provider === 'umami' ? safeUrl(data.analytics?.scriptUrl) : null;
   const showUmami = isHttp(umamiRaw) && Boolean(analyticsDomain);
 
-  const ctx: ExportRenderContext = { data, bundle, slugFor, accent };
+  const safeWorldSnapshot = options.includeWorldSnapshot
+    ? bundle
+      ? './og/world.png'
+      : safeImageUrl(options.worldSnapshotDataUrl)
+    : null;
+
+  const customFontExport = buildCustomFontExport(data.customFonts, bundle ? 'bundle' : 'single');
+
+  const ctx: ExportRenderContext = { data, bundle, slugFor, accent, worldSnapshotSrc: safeWorldSnapshot };
 
   const exportProjects = data.projects.map((p) => {
     const rawVideo = safeUrl(p.videoUrl);
@@ -138,6 +149,7 @@ export function generateStandaloneHtml(data: PortfolioData, options: ExportOptio
   </script>
   <style>
 ${css}
+${customFontExport.css ? `\n${customFontExport.css}` : ''}
   </style>
 </head>
 <body>

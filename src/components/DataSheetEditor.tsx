@@ -12,6 +12,10 @@ import {
   Cpu,
   Award,
   RotateCcw,
+  Undo2,
+  Redo2,
+  History,
+  Type,
   ImagePlus,
   Newspaper,
   X,
@@ -34,6 +38,13 @@ import type {
   CertificationItem,
 } from '../types/portfolio';
 import { parseCsv, toCsv } from '../utils/csv';
+import { readWoff2AsCustomFont } from '../utils/fonts';
+import {
+  createSnapshotRecord,
+  loadNamedSnapshots,
+  saveNamedSnapshots,
+  type NamedSnapshot,
+} from '../utils/portfolioSnapshots';
 import { safeImageUrl } from '../utils/sanitize';
 
 export type SheetTab = 'profile' | 'projects' | 'proof' | 'experience' | 'skills' | 'extras';
@@ -48,6 +59,10 @@ interface DataSheetEditorProps {
   firstTabRef?: React.RefObject<HTMLButtonElement | null>;
   onOpenPasteResume?: () => void;
   pasteTriggerRef?: React.RefObject<HTMLButtonElement | null>;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
@@ -71,7 +86,79 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
   firstTabRef,
   onOpenPasteResume,
   pasteTriggerRef,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
 }) => {
+  const [fontError, setFontError] = useState<string | null>(null);
+  const [snapshots, setSnapshots] = useState<NamedSnapshot[]>(() => loadNamedSnapshots());
+  const [snapshotName, setSnapshotName] = useState('');
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
+
+  const handleFontUpload = async (slot: 'display' | 'body', file: File | undefined) => {
+    if (!file) return;
+    setFontError(null);
+    const { asset, error } = await readWoff2AsCustomFont(file, slot);
+    if (error || !asset) {
+      setFontError(error || 'Could not load font file.');
+      return;
+    }
+    onChange({
+      ...data,
+      customFonts: {
+        ...(data.customFonts ?? {}),
+        [slot]: asset,
+      },
+    });
+  };
+
+  const handleRemoveFont = (slot: 'display' | 'body') => {
+    const next = { ...(data.customFonts ?? {}) };
+    delete next[slot];
+    onChange({
+      ...data,
+      customFonts: Object.keys(next).length > 0 ? next : undefined,
+    });
+  };
+
+  const handleSaveSnapshot = () => {
+    setSnapshotError(null);
+    setSnapshotNotice(null);
+    const record = createSnapshotRecord(snapshotName, data);
+    const next = [record, ...snapshots];
+    const res = saveNamedSnapshots(next);
+    if (!res.ok) {
+      setSnapshotError(res.error || 'Could not save snapshot.');
+      return;
+    }
+    setSnapshots(next);
+    setSnapshotName('');
+    setSnapshotNotice(`Saved "${record.name}".`);
+  };
+
+  const handleDeleteSnapshot = (id: string) => {
+    setSnapshotError(null);
+    setSnapshotNotice(null);
+    const next = snapshots.filter((s) => s.id !== id);
+    const res = saveNamedSnapshots(next);
+    if (!res.ok) {
+      setSnapshotError(res.error || 'Could not update snapshots.');
+      return;
+    }
+    setSnapshots(next);
+  };
+
+  const handleExportSnapshotsBackup = () => {
+    const blob = new Blob([JSON.stringify(snapshots, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'folioforge-snapshots.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const [internalTab, setInternalTab] = useState<SheetTab>('profile');
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: SheetTab) => {
@@ -262,7 +349,31 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {(onUndo || onRedo) && (
+              <div className="flex items-center gap-1 pr-1">
+                <button
+                  type="button"
+                  onClick={onUndo}
+                  disabled={!canUndo}
+                  aria-label="Undo last edit"
+                  title="Undo"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] border border-line bg-surface text-ink-soft transition-colors hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                  aria-label="Redo edit"
+                  title="Redo"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] border border-line bg-surface text-ink-soft transition-colors hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
             {onOpenPasteResume && (
               <button
                 ref={pasteTriggerRef}
@@ -597,6 +708,146 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-4 border-t border-line pt-6">
+              <div className="flex items-center gap-2">
+                <Type className="h-4 w-4 text-accent" aria-hidden="true" />
+                <h3 className={sectionTitleClass}>Custom fonts (.woff2)</h3>
+              </div>
+              <p className="text-xs leading-relaxed text-muted">
+                Optional local `.woff2` fonts (max 500 KB each). Previewed live in the studio and
+                embedded in exports; Google Fonts remain the default fallback.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {(['display', 'body'] as const).map((slot) => {
+                  const asset = data.customFonts?.[slot];
+                  return (
+                    <div key={slot} className="rounded-[2px] border border-line bg-surface p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-ink">
+                          {slot === 'display' ? 'Display font' : 'Body font'}
+                        </span>
+                        {asset && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFont(slot)}
+                            aria-label={`Remove ${slot} font`}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-muted hover:text-accent"
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-[11px] text-muted">
+                        {asset ? `${asset.name} (${Math.round(asset.sizeBytes / 1024)} KB)` : 'Using default font'}
+                      </p>
+                      <label className="mt-2.5 inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[2px] border border-line-strong bg-paper px-2.5 text-[11px] font-medium text-ink hover:bg-paper-deep">
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        <span>{asset ? 'Replace .woff2' : 'Upload .woff2'}</span>
+                        <input
+                          type="file"
+                          accept=".woff2,font/woff2"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            void handleFontUpload(slot, f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+              {fontError && (
+                <p role="alert" className="text-xs text-accent">
+                  {fontError}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-4 border-t border-line pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <History className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <h3 className={sectionTitleClass}>Named snapshots</h3>
+                </div>
+                {snapshots.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExportSnapshotsBackup}
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[2px] border border-line bg-surface px-2.5 text-[11px] text-ink-soft hover:border-line-strong hover:text-ink"
+                  >
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                    Export backup JSON
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  className={`${inputClass} min-w-[200px] flex-1`}
+                  value={snapshotName}
+                  onChange={(e) => setSnapshotName(e.target.value)}
+                  placeholder="e.g., Before Q1 rewrite…"
+                  aria-label="Snapshot name"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveSnapshot}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[2px] bg-accent px-3 text-xs font-medium text-accent-fg hover:bg-accent-hover"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Save snapshot
+                </button>
+              </div>
+              {snapshotError && (
+                <p role="alert" className="text-xs text-accent">
+                  {snapshotError}
+                </p>
+              )}
+              {snapshotNotice && (
+                <p role="status" className="text-xs text-muted">
+                  {snapshotNotice}
+                </p>
+              )}
+              {snapshots.length > 0 ? (
+                <ul className="divide-y divide-line rounded-[2px] border border-line bg-surface">
+                  {snapshots.map((snap) => (
+                    <li key={snap.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">{snap.name}</p>
+                        <p className="font-mono text-[10px] text-muted">
+                          {new Date(snap.createdAt).toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChange(JSON.parse(JSON.stringify(snap.data)));
+                            setSnapshotNotice(`Restored "${snap.name}".`);
+                          }}
+                          className="cursor-pointer rounded-[2px] border border-line-strong px-2 py-1 text-[11px] text-ink hover:bg-paper"
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSnapshot(snap.id)}
+                          aria-label={`Delete snapshot ${snap.name}`}
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[2px] text-muted hover:bg-paper hover:text-accent"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted">No named snapshots saved in this browser yet.</p>
+              )}
             </div>
           </div>
         )}

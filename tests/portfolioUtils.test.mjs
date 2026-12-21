@@ -18,7 +18,33 @@ const {
 const { crc32, createZip } = require('../.test-dist/utils/zip.js');
 const { buildSvgFaviconDataUrl } = require('../.test-dist/utils/image.js');
 const { parseResume } = require('../.test-dist/utils/parseResume.js');
-const { escapeHtml, safeAccentColor, safeImageUrl, safeUrl } = require('../.test-dist/utils/sanitize.js');
+const {
+  escapeHtml,
+  safeAccentColor,
+  safeFilename,
+  safeFontFamilyName,
+  safeImageUrl,
+  safeUrl,
+  safeWoff2DataUrl,
+} = require('../.test-dist/utils/sanitize.js');
+const {
+  MAX_WOFF2_BYTES,
+  buildCustomFontExport,
+  bytesToBase64,
+  validateWoff2File,
+} = require('../.test-dist/utils/fonts.js');
+const {
+  createSnapshotRecord,
+  loadNamedSnapshots,
+  pushHistoryState,
+  redoHistoryState,
+  saveNamedSnapshots,
+  undoHistoryState,
+} = require('../.test-dist/utils/portfolioSnapshots.js');
+const {
+  publishToCloudflarePages,
+  publishToGitHubPages,
+} = require('../.test-dist/utils/directPublish.js');
 
 describe('sanitize utilities', () => {
   it('permits safe URLs and blocks javascript:/data: protocols', () => {
@@ -295,5 +321,210 @@ describe('generateSiteBundle', () => {
     assert.ok(!bundle.files.some((f) => f.name === 'sitemap.xml'));
     assert.equal(bundle.siteUrl, '');
     assert.ok(bundle.blob.size > 1000);
+  });
+});
+
+describe('custom woff2 font validation and export', () => {
+  const validMagic = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 1, 0, 0]);
+  const validDataUrl = `data:font/woff2;base64,${bytesToBase64(validMagic)}`;
+
+  it('validates extension, MIME type, size limit, and wOF2 header magic', () => {
+    assert.equal(
+      validateWoff2File({ name: 'Display.woff2', type: 'font/woff2', size: validMagic.length, headerBytes: validMagic }).valid,
+      true
+    );
+    assert.equal(
+      validateWoff2File({ name: 'Display.ttf', type: 'font/ttf', size: 128 }).valid,
+      false
+    );
+    assert.equal(
+      validateWoff2File({ name: 'Huge.woff2', type: 'font/woff2', size: MAX_WOFF2_BYTES + 1 }).valid,
+      false
+    );
+    assert.equal(
+      validateWoff2File({
+        name: 'Fake.woff2',
+        type: 'font/woff2',
+        size: 8,
+        headerBytes: new Uint8Array([0x00, 0x00, 0x00, 0x00]),
+      }).valid,
+      false
+    );
+    assert.equal(safeFontFamilyName("Evil';}body{x.woff2"), 'Evilbodyx');
+    assert.equal(safeFilename('../../Bad Font!.woff2'), 'bad-font');
+    assert.equal(safeWoff2DataUrl('data:text/html;base64,AAAA'), null);
+    assert.equal(safeWoff2DataUrl(validDataUrl), validDataUrl);
+  });
+
+  it('embeds @font-face data URI in single HTML and emits fonts/*.woff2 in ZIP bundle', async () => {
+    const dataWithFont = {
+      ...SAMPLE_PORTFOLIO,
+      customFonts: {
+        display: {
+          name: 'MyDisplay',
+          filename: 'my-display.woff2',
+          dataUrl: validDataUrl,
+          sizeBytes: validMagic.length,
+        },
+      },
+    };
+    const single = generateStandaloneHtml(dataWithFont);
+    assert.ok(single.includes('@font-face'));
+    assert.ok(single.includes(validDataUrl));
+    assert.ok(single.includes("font-family: 'MyDisplay'"));
+
+    const built = buildCustomFontExport(dataWithFont.customFonts, 'bundle');
+    assert.equal(built.files.length, 1);
+    assert.equal(built.files[0].zipPath, 'fonts/my-display.woff2');
+    assert.ok(built.css.includes("./fonts/my-display.woff2"));
+
+    const bundle = await generateSiteBundle(dataWithFont);
+    assert.ok(bundle.files.some((f) => f.name === 'fonts/my-display.woff2'));
+  });
+});
+
+describe('includeWorldSnapshot export behavior', () => {
+  const pngDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+  it('embeds static snapshot in single HTML without Three.js runtime', () => {
+    const html = generateStandaloneHtml(SAMPLE_PORTFOLIO, {
+      includeWorldSnapshot: true,
+      worldSnapshotDataUrl: pngDataUrl,
+    });
+    assert.ok(html.includes(pngDataUrl));
+    assert.ok(html.includes('3D stage snapshot'));
+    assert.ok(!html.includes('three-vendor'));
+    assert.ok(!html.includes('WebGLRenderer'));
+  });
+
+  it('blocks malicious snapshot URLs and writes og/world.png in ZIP bundle', async () => {
+    const bad = generateStandaloneHtml(SAMPLE_PORTFOLIO, {
+      includeWorldSnapshot: true,
+      worldSnapshotDataUrl: 'javascript:alert(1)',
+    });
+    assert.ok(!bad.includes('javascript:alert(1)'));
+
+    const bundle = await generateSiteBundle(SAMPLE_PORTFOLIO, {
+      includeWorldSnapshot: true,
+      worldSnapshotDataUrl: pngDataUrl,
+    });
+    assert.ok(bundle.files.some((f) => f.name === 'og/world.png'));
+    const indexHtml = String(bundle.files[0].data);
+    assert.ok(indexHtml.includes('./og/world.png'));
+  });
+});
+
+describe('snapshot history and named localStorage snapshots', () => {
+  it('supports push, undo, and redo history transitions', () => {
+    let stack = { past: [], present: { ...SAMPLE_PORTFOLIO }, future: [] };
+    const next1 = { ...SAMPLE_PORTFOLIO, accentColor: '#111111' };
+    const next2 = { ...SAMPLE_PORTFOLIO, accentColor: '#222222' };
+    stack = pushHistoryState(stack, next1);
+    stack = pushHistoryState(stack, next2);
+    assert.equal(stack.present.accentColor, '#222222');
+    assert.equal(stack.past.length, 2);
+
+    stack = undoHistoryState(stack);
+    assert.equal(stack.present.accentColor, '#111111');
+    stack = redoHistoryState(stack);
+    assert.equal(stack.present.accentColor, '#222222');
+  });
+
+  it('saves, loads, and gracefully reports quota errors', () => {
+    const mem = new Map();
+    const storage = {
+      getItem: (k) => mem.get(k) ?? null,
+      setItem: (k, v) => mem.set(k, v),
+    };
+    const snap = createSnapshotRecord('Before redesign', SAMPLE_PORTFOLIO);
+    assert.equal(saveNamedSnapshots([snap], storage).ok, true);
+    const loaded = loadNamedSnapshots(storage);
+    assert.equal(loaded.length, 1);
+    assert.equal(loaded[0].name, 'Before redesign');
+
+    const fullStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const failed = saveNamedSnapshots([snap], fullStorage);
+    assert.equal(failed.ok, false);
+    assert.ok(failed.error.includes('Storage quota exceeded'));
+  });
+});
+
+describe('BYO-token direct publish (mocked fetch)', () => {
+  it('validates inputs and publishes to GitHub Pages with GET sha then PUT', async () => {
+    const bad = await publishToGitHubPages({
+      owner: 'bad owner!',
+      repo: 'site',
+      token: 'tok',
+      html: '<h1>hi</h1>',
+    });
+    assert.equal(bad.ok, false);
+
+    const calls = [];
+    const mockFetch = async (url, init) => {
+      calls.push({ url, method: init?.method, auth: init?.headers?.Authorization });
+      if (init?.method === 'GET') {
+        return { ok: true, status: 200, json: async () => ({ sha: 'abc123' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ content: { path: 'index.html' } }) };
+    };
+
+    const res = await publishToGitHubPages(
+      {
+        owner: 'octocat',
+        repo: 'octocat.github.io',
+        branch: 'main',
+        token: 'ghp_testtoken',
+        html: '<h1>Hello</h1>',
+      },
+      mockFetch
+    );
+    assert.equal(res.ok, true);
+    assert.equal(res.url, 'https://octocat.github.io/');
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].method, 'GET');
+    assert.equal(calls[1].method, 'PUT');
+    assert.equal(calls[1].auth, 'Bearer ghp_testtoken');
+  });
+
+  it('publishes to Cloudflare Pages via mocked FormData POST and surfaces API errors', async () => {
+    const mockOk = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, result: { url: 'https://demo.pages.dev' } }),
+    });
+    const okRes = await publishToCloudflarePages(
+      {
+        accountId: '0123456789abcdef0123456789abcdef',
+        projectName: 'my-portfolio',
+        token: 'cf_test',
+        html: '<h1>Hi</h1>',
+      },
+      mockOk
+    );
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.url, 'https://demo.pages.dev');
+
+    const mockErr = async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ success: false, errors: [{ message: 'Authentication error' }] }),
+    });
+    const errRes = await publishToCloudflarePages(
+      {
+        accountId: '0123456789abcdef0123456789abcdef',
+        projectName: 'my-portfolio',
+        token: 'cf_bad',
+        html: '<h1>Hi</h1>',
+      },
+      mockErr
+    );
+    assert.equal(errRes.ok, false);
+    assert.equal(errRes.error, 'Authentication error');
   });
 });

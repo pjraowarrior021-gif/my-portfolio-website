@@ -30,8 +30,9 @@ import { loadTemplateFont } from '../utils/fontLoader';
 import { downloadVCard } from '../utils/portfolioAudit';
 import { safeImageUrl, safeUrl } from '../utils/sanitize';
 import { withViewTransition } from '../utils/viewTransition';
-import { R3FStage } from './R3FStage';
 import { getTemplateBySlug } from './registry';
+
+const LazyR3FStage = React.lazy(() => import('./R3FStage'));
 
 class SceneErrorBoundary extends React.Component<
   { resetKey: string; accent: string; surface: string; border: string; muted: string; children: React.ReactNode },
@@ -103,6 +104,27 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
 
   const projectDialogRef = useRef<HTMLDivElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const [stageVisible, setStageVisible] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
+  useEffect(() => {
+    if (stageVisible || typeof IntersectionObserver === 'undefined') return;
+    const node = stageContainerRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setStageVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '160px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [stageVisible]);
   const openPhotoPicker = () => {
     if (!onPhotoChange) return;
     photoInputRef.current?.click();
@@ -511,6 +533,8 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                   />
                 )}
                 <div
+                  ref={stageContainerRef}
+                  data-world-stage="true"
                   className={`group relative aspect-[4/5] w-full max-h-[430px] overflow-visible ${onPhotoChange ? 'cursor-pointer' : ''}`}
                   role={onPhotoChange ? 'button' : undefined}
                   tabIndex={onPhotoChange ? 0 : undefined}
@@ -535,19 +559,49 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                     border={palette.border}
                     muted={palette.muted}
                   >
-                    <R3FStage template={template} reducedMotion={effectiveReducedMotion} lowPower={lowPower}>
-                      <Suspense fallback={null}>
-                        <SceneComponent
-                          data={data}
-                          template={template}
-                          scrollProgress={scrollProgress}
-                          reducedMotion={effectiveReducedMotion}
-                          lowPower={lowPower}
-                          interactiveState={{ featureActive }}
-                          onSelectProject={setActiveProject}
-                        />
+                    {stageVisible ? (
+                      <Suspense
+                        fallback={
+                          <div
+                            className="flex h-full w-full items-center justify-center rounded-[2px] border text-xs"
+                            style={{
+                              borderColor: palette.border,
+                              backgroundColor: palette.surface,
+                              color: palette.muted,
+                              fontFamily: typography.mono,
+                            }}
+                          >
+                            Loading 3D stage…
+                          </div>
+                        }
+                      >
+                        <LazyR3FStage template={template} reducedMotion={effectiveReducedMotion} lowPower={lowPower}>
+                          <Suspense fallback={null}>
+                            <SceneComponent
+                              data={data}
+                              template={template}
+                              scrollProgress={scrollProgress}
+                              reducedMotion={effectiveReducedMotion}
+                              lowPower={lowPower}
+                              interactiveState={{ featureActive }}
+                              onSelectProject={setActiveProject}
+                            />
+                          </Suspense>
+                        </LazyR3FStage>
                       </Suspense>
-                    </R3FStage>
+                    ) : (
+                      <div
+                        className="flex h-full w-full items-center justify-center rounded-[2px] border text-xs"
+                        style={{
+                          borderColor: palette.border,
+                          backgroundColor: palette.surface,
+                          color: palette.muted,
+                          fontFamily: typography.mono,
+                        }}
+                      >
+                        {template.name}
+                      </div>
+                    )}
                   </SceneErrorBoundary>
                   {onPhotoChange && (
                     <span

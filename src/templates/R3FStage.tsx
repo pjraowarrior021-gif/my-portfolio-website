@@ -96,7 +96,7 @@ export const R3FStage: React.FC<R3FStageProps> = ({
       dpr={lowPower ? [1, 1.5] : [1, 2]}
       frameloop="always"
       camera={{ position: [0, 0.8, 6.2], fov: 42, near: 0.1, far: 100 }}
-      gl={{ antialias: !lowPower, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: !lowPower, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         const canvas = gl.domElement;
         canvas.addEventListener('webglcontextlost', (e) => {
@@ -116,3 +116,5 @@ export const R3FStage: React.FC<R3FStageProps> = ({
     </Canvas>
   );
 };
+
+export default R3FStage;

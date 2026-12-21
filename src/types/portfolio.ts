@@ -111,6 +111,18 @@ export interface PressItem {
   year: string;
 }
 
+export interface CustomFontAsset {
+  name: string;
+  filename: string;
+  dataUrl: string;
+  sizeBytes: number;
+}
+
+export interface CustomFontsSettings {
+  display?: CustomFontAsset;
+  body?: CustomFontAsset;
+}
+
 export interface AnalyticsSettings {
   provider: 'none' | 'plausible' | 'umami';
   domain?: string;
@@ -156,4 +168,5 @@ export interface PortfolioData {
   analytics?: AnalyticsSettings;
   hiddenSections?: PortfolioSectionId[];
   seo?: SeoSettings;
+  customFonts?: CustomFontsSettings;
 }

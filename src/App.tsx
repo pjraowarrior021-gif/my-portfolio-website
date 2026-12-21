@@ -30,6 +30,7 @@ import type { PortfolioData, ThemeId } from './types/portfolio';
 import { generateStandaloneHtml } from './utils/exportHtml';
 import { downloadBlob, generateSiteBundle } from './utils/exportBundle';
 import { openPrintableResume } from './utils/exportResumePdf';
+import { applyStudioCustomFonts } from './utils/fonts';
 import { buildSvgFaviconDataUrl } from './utils/image';
 import type { PaletteCommand } from './components/CommandPalette';
 
@@ -268,6 +269,7 @@ export function App() {
   const [splitRatio, setSplitRatio] = useState<number>(loadInitialSplitRatio);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [deployOpen, setDeployOpen] = useState(false);
+  const [includeWorldSnapshot, setIncludeWorldSnapshot] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -458,6 +460,10 @@ export function App() {
   }, [data.profile.name, data.accentColor]);
 
   useEffect(() => {
+    void applyStudioCustomFonts(data.customFonts);
+  }, [data.customFonts]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(QUICKSTART_STORAGE_KEY, JSON.stringify(quickStart));
     } catch {
@@ -478,9 +484,28 @@ export function App() {
     markQuickStartStep('editSheet');
   };
 
+  const captureWorldSnapshot = (): string | null => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-world-stage="true"] canvas');
+    if (!canvas) return null;
+    try {
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  };
+
+  const buildCurrentHtml = (): string => {
+    const worldSnapshotDataUrl = includeWorldSnapshot ? captureWorldSnapshot() : null;
+    return generateStandaloneHtml(data, {
+      includeWorldSnapshot: Boolean(includeWorldSnapshot && worldSnapshotDataUrl),
+      worldSnapshotDataUrl,
+    });
+  };
+
   const handleDownloadHtml = () => {
     markQuickStartStep('exportSite');
-    const html = generateStandaloneHtml(data);
+    const html = buildCurrentHtml();
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -492,7 +517,11 @@ export function App() {
 
   const handleDownloadBundle = async () => {
     markQuickStartStep('exportSite');
-    const bundle = await generateSiteBundle(data);
+    const worldSnapshotDataUrl = includeWorldSnapshot ? captureWorldSnapshot() : null;
+    const bundle = await generateSiteBundle(data, {
+      includeWorldSnapshot: Boolean(includeWorldSnapshot && worldSnapshotDataUrl),
+      worldSnapshotDataUrl,
+    });
     downloadBlob(bundle.blob, bundle.filename);
   };
 
@@ -1209,6 +1238,10 @@ export function App() {
               firstTabRef={firstTabRef}
               onOpenPasteResume={() => setPasteModalOpen(true)}
               pasteTriggerRef={pasteTriggerRef}
+              canUndo={history.past.length > 0}
+              canRedo={history.future.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
             />
           </section>
         )}
@@ -1282,6 +1315,9 @@ export function App() {
             triggerRef={deployTriggerRef}
             onClose={() => setDeployOpen(false)}
             onDownloadHtml={handleDownloadHtml}
+            includeWorldSnapshot={includeWorldSnapshot}
+            onToggleWorldSnapshot={setIncludeWorldSnapshot}
+            buildHtml={buildCurrentHtml}
           />
         )}
 

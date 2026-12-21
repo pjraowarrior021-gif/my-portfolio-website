@@ -64,3 +64,42 @@ export function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+const SAFE_WOFF2_DATA_URL_RE =
+  /^data:(?:font\/woff2|application\/font-woff2|application\/octet-stream);base64,[A-Za-z0-9+/=]+$/i;
+
+/**
+ * Strip unsafe characters from a CSS font-family identifier.
+ */
+export function safeFontFamilyName(raw: string | undefined | null, fallback = 'CustomFont'): string {
+  if (!raw) return fallback;
+  const cleaned = raw
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^A-Za-z0-9 _-]/g, '')
+    .trim()
+    .slice(0, 48);
+  return cleaned || fallback;
+}
+
+/**
+ * Validate a base64-encoded .woff2 data URL.
+ */
+export function safeWoff2DataUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return SAFE_WOFF2_DATA_URL_RE.test(trimmed) ? trimmed : null;
+}
+
+/**
+ * Sanitize a user-supplied filename stem for safe download/ZIP entry paths.
+ */
+export function safeFilename(raw: string | undefined | null, fallback = 'file'): string {
+  if (!raw) return fallback;
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return cleaned || fallback;
+}

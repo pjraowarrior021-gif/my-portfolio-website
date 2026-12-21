@@ -11,8 +11,9 @@ import {
   slugify,
 } from './exportSeo';
 import { generateStandaloneHtml } from './exportHtml';
+import { buildCustomFontExport, dataUrlToBytes } from './fonts';
 import { renderOgPng } from './ogImage';
-import { safeAccentColor, safeUrl } from './sanitize';
+import { safeAccentColor, safeImageUrl, safeUrl } from './sanitize';
 import { createZip, type ZipEntry } from './zip';
 
 export interface SiteBundle {
@@ -23,6 +24,12 @@ export interface SiteBundle {
   siteUrl: string;
 }
 
+export interface GenerateSiteBundleOptions {
+  siteUrl?: string;
+  includeWorldSnapshot?: boolean;
+  worldSnapshotDataUrl?: string | null;
+}
+
 function normalizeSite(raw: string | undefined | null): string {
   const value = (raw || '').trim();
   if (!value) return '';
@@ -31,20 +38,34 @@ function normalizeSite(raw: string | undefined | null): string {
   return safe.replace(/\/+$/, '');
 }
 
-export async function generateSiteBundle(data: PortfolioData, options: { siteUrl?: string } = {}): Promise<SiteBundle> {
+export async function generateSiteBundle(data: PortfolioData, options: GenerateSiteBundleOptions = {}): Promise<SiteBundle> {
   const siteUrl = normalizeSite(options.siteUrl || data.seo?.canonicalUrl);
   const owner = data.profile.name.trim() || 'Your Name';
   const role = data.profile.role.trim() || 'Portfolio';
   const accent = safeAccentColor(data.accentColor, '#B33A1B');
   const slugs = assignProjectSlugs(data.projects);
 
+  const validSnapshot = options.includeWorldSnapshot ? safeImageUrl(options.worldSnapshotDataUrl) : null;
+  const snapshotBytes = validSnapshot && validSnapshot.startsWith('data:image/') ? dataUrlToBytes(validSnapshot) : null;
+
   const indexHtml = generateStandaloneHtml(data, {
     mode: 'bundle',
     siteUrl: siteUrl || undefined,
     slugs,
+    includeWorldSnapshot: Boolean(snapshotBytes),
+    worldSnapshotDataUrl: validSnapshot,
   });
 
   const files: ZipEntry[] = [{ name: 'index.html', data: indexHtml }];
+
+  if (snapshotBytes) {
+    files.push({ name: 'og/world.png', data: snapshotBytes });
+  }
+
+  const fontExport = buildCustomFontExport(data.customFonts, 'bundle');
+  for (const fontFile of fontExport.files) {
+    files.push({ name: fontFile.zipPath, data: fontFile.bytes });
+  }
 
   data.projects.forEach((project, index) => {
     const slug = slugs.get(project.id) ?? slugify(project.title, 'project');
