@@ -106,6 +106,27 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
   });
 
   const projectDialogRef = useRef<HTMLDivElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const openPhotoPicker = () => {
+    if (!onPhotoChange) return;
+    photoInputRef.current?.click();
+  };
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onPhotoChange) return;
+    if (!file.type.startsWith('image/')) {
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onPhotoChange(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
   useFocusTrap({
     open: Boolean(activeProject),
     containerRef: projectDialogRef,
@@ -327,8 +348,8 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                   onSave={onUpdateData ? (headline) => updateProfile({ headline }) : undefined}
                   className={
                     isMobile
-                      ? 'text-balance text-[2.35rem] leading-[1.04]'
-                      : 'max-w-[18ch] text-balance text-[2.6rem] leading-[1.02] @2xl:text-[3.8rem] @4xl:text-[4.5rem]'
+                      ? 'text-balance text-[2.35rem] leading-[1.03] tracking-[-0.025em]'
+                      : 'max-w-[18ch] text-balance text-[2.6rem] leading-[1.01] tracking-[-0.025em] @2xl:text-[3.8rem] @4xl:text-[4.6rem]'
                   }
                   style={{ fontFamily: typography.display, fontWeight: 400 }}
                 />
@@ -404,8 +425,8 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                     onSave={onUpdateData ? (headline) => updateProfile({ headline }) : undefined}
                     className={
                       isMobile
-                        ? 'text-balance text-[2.25rem] leading-[1.06]'
-                        : 'text-balance text-[2.5rem] leading-[1.04] @2xl:text-[3.4rem] @4xl:text-[4.25rem]'
+                        ? 'text-balance text-[2.25rem] leading-[1.04] tracking-[-0.025em]'
+                        : 'text-balance text-[2.5rem] leading-[1.03] tracking-[-0.025em] @2xl:text-[3.4rem] @4xl:text-[4.25rem]'
                     }
                     style={{ fontFamily: typography.display, fontWeight: 400 }}
                   />
@@ -430,7 +451,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                   {data.projects.length > 0 && (
                     <a
                       href="#tpl-work"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] px-4 py-2 text-sm font-medium"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] px-5 py-2.5 text-sm font-medium tracking-[-0.01em] transition-[transform,opacity] hover:opacity-90 active:scale-[0.98]"
                       style={{ backgroundColor: palette.accent, color: palette.accentFg }}
                     >
                       View work
@@ -482,9 +503,36 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                 )}
               </div>
 
-              {/* Dedicated 3D R3F Stage + Signature Interactive Control */}
+              {/* Dedicated 3D R3F Stage + One-Click Photo Upload */}
               <div className={`mx-auto w-full max-w-[300px] space-y-2.5 sm:max-w-[350px] ${isMobile ? '' : '@4xl:col-span-5 @4xl:mx-0 @4xl:max-w-[400px] @4xl:justify-self-end'}`}>
-                <div className="relative aspect-[4/5] w-full max-h-[430px] overflow-visible">
+                {onPhotoChange && (
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    aria-label={data.profile.avatarUrl ? 'Change portrait photo' : 'Add portrait photo'}
+                    onChange={handlePhotoFileChange}
+                  />
+                )}
+                <div
+                  className={`group relative aspect-[4/5] w-full max-h-[430px] overflow-visible ${onPhotoChange ? 'cursor-pointer' : ''}`}
+                  role={onPhotoChange ? 'button' : undefined}
+                  tabIndex={onPhotoChange ? 0 : undefined}
+                  aria-label={onPhotoChange ? (data.profile.avatarUrl ? 'Click to change portrait photo' : 'Click to add portrait photo') : undefined}
+                  title={onPhotoChange ? (data.profile.avatarUrl ? 'Click to change photo' : 'Click to add photo') : undefined}
+                  onClick={onPhotoChange ? openPhotoPicker : undefined}
+                  onKeyDown={
+                    onPhotoChange
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openPhotoPicker();
+                          }
+                        }
+                      : undefined
+                  }
+                >
                   <SceneErrorBoundary
                     resetKey={template.slug}
                     accent={palette.accent}
@@ -506,6 +554,21 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                       </Suspense>
                     </R3FStage>
                   </SceneErrorBoundary>
+                  {onPhotoChange && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      style={{
+                        borderColor: palette.border,
+                        backgroundColor: `${palette.bg}cc`,
+                        color: palette.text,
+                        fontFamily: typography.mono,
+                      }}
+                    >
+                      <Camera className="h-3 w-3" style={{ color: palette.accent }} />
+                      {data.profile.avatarUrl ? 'Change photo' : 'Click to add'}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px]">
@@ -521,7 +584,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                         )
                       }
                       aria-pressed={!effectiveReducedMotion}
-                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-medium transition-opacity hover:opacity-70"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
                       style={{
                         borderColor: palette.border,
                         backgroundColor: 'transparent',
@@ -543,8 +606,10 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                       )}
                     </button>
                     {onPhotoChange && (
-                      <label
-                        className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-medium transition-opacity hover:opacity-70"
+                      <button
+                        type="button"
+                        onClick={openPhotoPicker}
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
                         style={{
                           borderColor: palette.border,
                           backgroundColor: 'transparent',
@@ -554,29 +619,13 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                       >
                         <Camera className="h-3 w-3" style={{ color: palette.accent }} aria-hidden="true" />
                         <span>{data.profile.avatarUrl ? 'Change photo' : 'Add photo'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              if (typeof reader.result === 'string') {
-                                onPhotoChange(reader.result);
-                              }
-                            };
-                            reader.readAsDataURL(file);
-                          }}
-                        />
-                      </label>
+                      </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setFeatureActive((v) => !v)}
                       aria-pressed={featureActive}
-                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-medium transition-opacity hover:opacity-80"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-medium transition-[transform,opacity,background-color,border-color] hover:opacity-85 active:scale-[0.98]"
                       style={{
                         borderColor: featureActive ? palette.accent : palette.border,
                         backgroundColor: featureActive ? palette.accent : 'transparent',

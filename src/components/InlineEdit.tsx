@@ -148,31 +148,45 @@ export const InlineImageTrigger: React.FC<InlineImageTriggerProps> = ({
   label,
   className = '',
   style,
-}) => (
-  <label
-    onClick={(e) => e.stopPropagation()}
-    className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-[2px] border bg-transparent px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-70 ${className}`}
-    style={style}
-    title="Click to upload or replace image"
-  >
-    <Camera className="h-3 w-3" aria-hidden="true" />
-    <span>{label}</span>
-    <input
-      type="file"
-      accept="image/*"
-      className="sr-only"
-      onChange={(e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === 'string') {
-            onSelectImage(reader.result);
+}) => {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          inputRef.current?.click();
+        }}
+        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[4px] border bg-transparent px-2.5 py-1 text-[11px] font-medium transition-[transform,opacity] hover:opacity-80 active:scale-[0.98] ${className}`}
+        style={style}
+        title="Click to upload or replace image"
+      >
+        <Camera className="h-3 w-3" aria-hidden="true" />
+        <span>{label}</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label={label}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file || !file.type.startsWith('image/')) {
+            e.target.value = '';
+            return;
           }
-        };
-        reader.readAsDataURL(file);
-        e.target.value = '';
-      }}
-    />
-  </label>
-);
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              onSelectImage(reader.result);
+            }
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        }}
+      />
+    </>
+  );
+};
