@@ -21,9 +21,9 @@ const SceneDisposer: React.FC<{
     const aspect = size.width / Math.max(1, size.height);
     const halfFovRad = (42 * 0.5 * Math.PI) / 180;
     const tanHalfFov = Math.tan(halfFovRad);
-    // Fit 2.4x3.0 photo with ~14% breathing room for 3D tilt/wave across all aspect ratios
-    const zForHeight = (3.45 * 0.5) / tanHalfFov;
-    const zForWidth = (2.78 * 0.5) / (tanHalfFov * Math.max(0.45, aspect));
+    // Fit 2.4x3.0 portrait tightly inside the 4:5 stage with ~6% tilt/wave margin
+    const zForHeight = (3.18 * 0.5) / tanHalfFov;
+    const zForWidth = (2.58 * 0.5) / (tanHalfFov * Math.max(0.45, aspect));
     const zDist = Math.max(zForHeight, zForWidth);
     camera.position.set(0, 0, zDist);
     camera.lookAt(0, 0, 0);
