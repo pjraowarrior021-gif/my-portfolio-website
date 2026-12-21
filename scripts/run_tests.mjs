@@ -27,6 +27,7 @@ try {
       '--esModuleInterop',
       '--skipLibCheck',
       path.join(rootDir, 'src', 'utils', 'exportHtml.ts'),
+      path.join(rootDir, 'src', 'utils', 'exportShaderHero.ts'),
       path.join(rootDir, 'src', 'utils', 'exportSeo.ts'),
       path.join(rootDir, 'src', 'utils', 'exportBundle.ts'),
       path.join(rootDir, 'src', 'utils', 'zip.ts'),

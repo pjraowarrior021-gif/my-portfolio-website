@@ -134,6 +134,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
   const showEducation = !hidden.has('education') && data.education.length > 0;
   const showCertifications = !hidden.has('certifications') && data.certifications.length > 0;
   const showTestimonials = !hidden.has('testimonials') && data.testimonials.length > 0;
+  const showNotes = !hidden.has('notes') && (data.notes ?? []).length > 0;
   const showExperienceBlock = showExperience || showEducation || showCertifications;
   const { reducedMotion } = useDeviceCapabilities();
 
@@ -1002,6 +1003,75 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
                       </footer>
                     </blockquote>
                   ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showNotes && (
+          <section id="notes" className="mx-auto max-w-[1440px] px-5 py-12 sm:px-6 sm:py-16">
+            <div className="reveal border-t border-[var(--pv-line)] pt-8 sm:pt-10">
+              <div
+                className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
+              >
+                <div className={isMobile ? '' : 'md:col-span-3'}>
+                  <h3
+                    className="text-3xl leading-none sm:text-4xl"
+                    style={{ fontFamily: displayFont, fontWeight: 400 }}
+                  >
+                    Writing &amp; notes
+                  </h3>
+                </div>
+                <div className={`divide-y divide-[var(--pv-line)] ${isMobile ? '' : 'md:col-span-9'}`}>
+                  {(data.notes ?? []).map((note) => {
+                    const href = safeUrl(note.url || '');
+                    return (
+                      <article key={note.id} className="py-5 first:pt-0">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4
+                            className="text-xl leading-snug"
+                            style={{ fontFamily: displayFont, fontWeight: 400 }}
+                          >
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 underline decoration-1 underline-offset-4 hover:opacity-75"
+                              >
+                                {note.title}
+                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              note.title
+                            )}
+                          </h4>
+                          {note.date && (
+                            <span
+                              className="text-[11px] text-[var(--pv-muted)]"
+                              style={{ fontFamily: monoFont }}
+                            >
+                              {note.date}
+                            </span>
+                          )}
+                        </div>
+                        {note.summary && (
+                          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--pv-muted)]">
+                            {note.summary}
+                          </p>
+                        )}
+                        {note.tags && note.tags.trim() && (
+                          <p
+                            className="mt-2 text-[11px] text-[var(--pv-muted)]"
+                            style={{ fontFamily: monoFont }}
+                          >
+                            {note.tags}
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               </div>
             </div>

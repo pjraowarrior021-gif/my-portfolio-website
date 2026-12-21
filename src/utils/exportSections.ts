@@ -1,5 +1,5 @@
 import type { PortfolioData, PortfolioSectionId, ProjectItem } from '../types/portfolio';
-import { escapeHtml, safeImageUrl, safeUrl } from './sanitize';
+import { escapeHtml, safeImageUrl, safeTransitionName, safeUrl } from './sanitize';
 
 const esc = escapeHtml;
 
@@ -29,6 +29,7 @@ export interface ExportRenderContext {
   slugFor: (id: string, title: string) => string;
   accent: string;
   worldSnapshotSrc?: string | null;
+  liveShaderHero?: boolean;
 }
 
 export function getInitials(name: string): string {
@@ -157,11 +158,13 @@ export function buildHeroSection(ctx: ExportRenderContext): string {
     .filter(Boolean)
     .join('');
 
+  const portraitCls = ctx.liveShaderHero ? 'portrait shader-hero' : 'portrait';
+  const portraitId = ctx.liveShaderHero ? ' id="liveShaderHero"' : '';
   const portrait = ctx.worldSnapshotSrc
-    ? `<div class="portrait"><img src="${esc(ctx.worldSnapshotSrc)}" alt="${esc(`${name} 3D stage snapshot`)}" width="480" height="600" /></div>`
+    ? `<div${portraitId} class="${portraitCls}"><img src="${esc(ctx.worldSnapshotSrc)}" alt="${esc(`${name} 3D stage snapshot`)}" width="480" height="600" /></div>`
     : avatar
-      ? `<div class="portrait"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="480" height="380" /></div>`
-    : `<div class="portrait">
+      ? `<div${portraitId} class="${portraitCls}"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="480" height="380" /></div>`
+    : `<div${portraitId} class="${portraitCls}">
         <div class="portrait-fallback">
           <p class="portrait-loc">${esc(data.profile.location || 'Portfolio')}</p>
           <span class="portrait-monogram" aria-hidden="true">${esc(initials)}</span>
@@ -282,14 +285,16 @@ function buildWorkSection(ctx: ExportRenderContext): string {
       const titleHtml = bundle
         ? esc(project.title)
         : `<button type="button" class="project-title-btn" data-modal="${idx}">${esc(project.title)}</button>`;
+      const vtMedia = bundle ? ` style="view-transition-name:project-${esc(safeTransitionName(slug))}-media"` : '';
+      const vtTitle = bundle ? ` style="view-transition-name:project-${esc(safeTransitionName(slug))}-title"` : '';
       return `<article class="project-card" data-cat="${esc(project.category.trim())}" data-idx="${idx}" data-slug="${esc(slug)}" data-search="${esc(searchText)}">
         <div class="project-head">
           <span class="project-meta"><span class="tabular-nums">${String(idx + 1).padStart(2, '0')}</span><span class="sep" aria-hidden="true">/</span><span class="project-cat">${esc(project.category || 'Project')}</span></span>
           ${caseLink}
         </div>
-        ${cover ? `<div class="project-cover"><img src="${esc(cover)}" alt="${esc(project.imageAlt?.trim() || project.title || 'Project cover')}" loading="lazy" decoding="async" width="800" height="500" /></div>` : ''}
+        ${cover ? `<div class="project-cover"${vtMedia}><img src="${esc(cover)}" alt="${esc(project.imageAlt?.trim() || project.title || 'Project cover')}" loading="lazy" decoding="async" width="800" height="500" /></div>` : ''}
         <div class="project-body${cover ? '' : ' no-cover'}">
-          <h3 class="project-title">${titleHtml}</h3>
+          <h3 class="project-title"${vtTitle}>${titleHtml}</h3>
           ${project.summary ? `<p class="project-summary">${esc(project.summary)}</p>` : ''}
           ${project.impact ? `<p class="project-impact">${esc(project.impact)}</p>` : ''}
           ${tags.length > 0 ? `<p class="project-tags">${esc(tags.join(', '))}</p>` : ''}
@@ -519,6 +524,35 @@ function buildContactSection(ctx: ExportRenderContext): string {
 </footer>`;
 }
 
+function buildNotesSection(data: PortfolioData): string {
+  const hidden = getHidden(data);
+  const notes = (data.notes ?? []).filter((n) => n.title.trim());
+  if (hidden.has('notes') || notes.length === 0) return '';
+  const items = notes
+    .map((note) => {
+      const safe = safeUrl(note.url);
+      const titleHtml = isHttp(safe)
+        ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(note.title)}</a>`
+        : esc(note.title);
+      const tags = splitList(note.tags).join(', ');
+      return `<li>
+        <p class="note-date">${esc(note.date || '')}</p>
+        <div>
+          <h3 class="note-title">${titleHtml}</h3>
+          ${note.summary ? `<p class="note-summary">${esc(note.summary)}</p>` : ''}
+          ${tags ? `<p class="note-tags">${esc(tags)}</p>` : ''}
+        </div>
+      </li>`;
+    })
+    .join('');
+  return `<section id="notes" class="section reveal" aria-label="Writing and notes">
+  <div class="wrap section-inner">
+    <h2 class="section-title">Writing &amp; notes</h2>
+    <ul class="notes-list">${items}</ul>
+  </div>
+</section>`;
+}
+
 export function buildMainContent(ctx: ExportRenderContext): string {
   const { data } = ctx;
   return `<main id="main-content" class="wrap" tabindex="-1">
@@ -534,6 +568,7 @@ export function buildMainContent(ctx: ExportRenderContext): string {
   }
   ${buildProofSection(data)}
   ${buildWorkSection(ctx)}
+  ${buildNotesSection(data)}
   ${buildSkillsSection(data)}
   ${buildExperienceSection(data)}
   ${buildTestimonialsSection(data)}

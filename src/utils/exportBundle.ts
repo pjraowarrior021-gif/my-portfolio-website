@@ -28,6 +28,8 @@ export interface GenerateSiteBundleOptions {
   siteUrl?: string;
   includeWorldSnapshot?: boolean;
   worldSnapshotDataUrl?: string | null;
+  includeLiveShaderHero?: boolean;
+  templateSlug?: string;
 }
 
 function normalizeSite(raw: string | undefined | null): string {
@@ -54,6 +56,8 @@ export async function generateSiteBundle(data: PortfolioData, options: GenerateS
     slugs,
     includeWorldSnapshot: Boolean(snapshotBytes),
     worldSnapshotDataUrl: validSnapshot,
+    includeLiveShaderHero: options.includeLiveShaderHero,
+    templateSlug: options.templateSlug,
   });
 
   const files: ZipEntry[] = [{ name: 'index.html', data: indexHtml }];

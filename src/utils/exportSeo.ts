@@ -1,7 +1,7 @@
 import type { PortfolioData, ProjectItem } from '../types/portfolio';
 import { getContrastForeground } from './color';
 import { buildSvgFaviconDataUrl } from './image';
-import { escapeHtml, safeAccentColor, safeImageUrl, safeUrl } from './sanitize';
+import { escapeHtml, safeAccentColor, safeDemoEmbedUrl, safeImageUrl, safeTransitionName, safeUrl } from './sanitize';
 import { THEME_TOKENS } from './themeTokens';
 
 const esc = escapeHtml;
@@ -376,6 +376,13 @@ export function buildCaseStudyPage(data: PortfolioData, project: ProjectItem, op
           .join('')}</section>`
       : '';
 
+  const layoutStyle = project.layoutStyle || 'editorial-split';
+  const vtSlug = safeTransitionName(opts.slug);
+  const embedUrl = safeDemoEmbedUrl(project.demoEmbedUrl);
+  const embedHtml = embedUrl
+    ? `<section class="block"><h2>Interactive demo</h2><div class="block-body"><div class="demo-embed"><iframe src="${esc(embedUrl)}" title="${esc(project.title || 'Project')} live demo" loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer" allowfullscreen></iframe></div></div></section>`
+    : '';
+
   const mediaHtml = videoOk
     ? `<section class="block"><h2>Walkthrough</h2><div class="block-body"><video class="video" controls muted loop playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ''}><source src="${esc(videoOk)}" type="video/mp4" />Your browser does not support embedded video.</video></div></section>`
     : '';
@@ -470,6 +477,12 @@ export function buildCaseStudyPage(data: PortfolioData, project: ProjectItem, op
     .block-body p { margin: 0 0 0.75rem; max-width: 62ch; font-size: 1rem; line-height: 1.7; color: var(--muted); }
     .block-body p:last-child { margin-bottom: 0; }
     .video { width: 100%; margin: 0; border: 1px solid var(--border); border-radius: 2px; background: #000; }
+    .demo-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--border); border-radius: 2px; background: var(--surface); }
+    .demo-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    main.layout-full-bleed-hero .cover { margin-left: -1.25rem; margin-right: -1.25rem; border-left: 0; border-right: 0; border-radius: 0; }
+    @media (min-width: 640px) { main.layout-full-bleed-hero .cover { margin-left: -2rem; margin-right: -2rem; } }
+    main.layout-gallery-grid .gallery { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
     .gallery-section { margin-top: 2.5rem; }
     .gallery-section h2 { margin: 0 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.5rem; line-height: 1.15; }
     .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
@@ -509,14 +522,15 @@ export function buildCaseStudyPage(data: PortfolioData, project: ProjectItem, op
       <a class="back" href="../index.html">${arrowLeft}Back to portfolio</a>
     </div>
   </header>
-  <main id="case-main" class="wrap" tabindex="-1">
+  <main id="case-main" class="wrap layout-${esc(layoutStyle)}" tabindex="-1">
     <p class="eyebrow">${esc(eyebrow)}</p>
-    <h1>${esc(project.title || 'Project')}</h1>
+    <h1 style="view-transition-name:project-${esc(vtSlug)}-title">${esc(project.title || 'Project')}</h1>
     ${project.summary ? `<p class="lede">${esc(project.summary)}</p>` : ''}
     ${linksHtml}
     ${tech.length > 0 ? `<p class="tech">${tech.map((item) => esc(item)).join(', ')}</p>` : ''}
-    ${avatar ? `<figure class="cover"><img src="${esc(avatar)}" alt="${esc(project.imageAlt?.trim() || project.title || 'Project cover')}" /></figure>` : ''}
+    ${avatar ? `<figure class="cover" style="view-transition-name:project-${esc(vtSlug)}-media"><img src="${esc(avatar)}" alt="${esc(project.imageAlt?.trim() || project.title || 'Project cover')}" /></figure>` : ''}
     ${metricsHtml}
+    ${embedHtml}
     ${paragraphs(project.challenge, 'The challenge')}
     ${paragraphs(project.process, 'Process')}
     ${paragraphs(project.outcome, 'Outcome')}

@@ -466,6 +466,49 @@ textarea.field-input { min-height: 6.5rem; resize: vertical; }
 .mobile-nav a:hover { color: var(--text); }
 @media (min-width: 640px) { .mobile-nav { display: none; } }
 
+/* Progressive cross-document View Transitions (0 KB JS) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+/* Optional vanilla WebGL shader hero canvas */
+.portrait.shader-hero { position: relative; overflow: hidden; }
+.shader-hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.portrait.shader-hero > img,
+.portrait.shader-hero > .portrait-fallback { position: relative; z-index: 1; background: transparent; }
+
+/* Notes / Writing list */
+.notes-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.notes-list li { display: grid; grid-template-columns: 1fr; gap: 0.35rem 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
+@media (min-width: 640px) { .notes-list li { grid-template-columns: 120px 1fr; } }
+.note-date { margin: 0; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.note-title { margin: 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 400; line-height: 1.2; }
+.note-title a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.note-summary { margin: 0.35rem 0 0; font-size: 0.92rem; color: var(--muted); max-width: 60ch; }
+.note-tags { margin: 0.4rem 0 0; font-family: var(--font-mono); font-size: 11px; color: var(--subtle); }
+
+/* Exported Cmd+K quick-jump palette */
+.cmd-backdrop { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 10vh 1rem 1rem; background: rgb(27 25 21 / 0.5); }
+.cmd-backdrop.open { display: flex; }
+.cmd-card { width: 100%; max-width: 520px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); overflow: hidden; box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35); }
+.cmd-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.cmd-input { flex: 1; border: 0; background: transparent; color: var(--text); font-size: 0.9rem; outline: none; }
+.cmd-list { list-style: none; margin: 0; padding: 0.4rem; max-height: 320px; overflow-y: auto; }
+.cmd-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0.55rem 0.75rem; border-radius: 2px; font-size: 0.85rem; text-align: left; color: var(--text); }
+.cmd-item[aria-selected="true"], .cmd-item:hover { background: var(--bg); color: var(--accent); }
+.cmd-group { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.cmd-foot { display: flex; justify-content: space-between; padding: 0.5rem 1rem; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+
+/* Tactile desktop-pointer micro-interactions (never transition: all) */
+.project-card { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+.btn-primary, .link-action { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover { transform: translateY(-2px); }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.98); }
+  .link-action:hover { opacity: 0.72; }
+}
+
 .js-reveal .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 .js-reveal .reveal.is-visible { opacity: 1; transform: none; }
 
@@ -476,7 +519,7 @@ textarea.field-input { min-height: 6.5rem; resize: vertical; }
 }
 @media print {
   body { background: #fff; color: #111; }
-  .skip-link, .site-header, .mobile-nav, .modal-backdrop, .case-backdrop, .work-tools, .contact-form, .actions, .meta-row { display: none !important; }
+  .skip-link, .site-header, .mobile-nav, .modal-backdrop, .case-backdrop, .cmd-backdrop, .work-tools, .contact-form, .actions, .meta-row, .shader-hero-canvas { display: none !important; }
   .section, .contact-section { break-inside: avoid; }
   .wrap { padding: 0; max-width: none; }
 }`;

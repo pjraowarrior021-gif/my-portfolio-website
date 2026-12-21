@@ -4,6 +4,7 @@ import { assignProjectSlugs, buildJsonLd, slugify } from './exportSeo';
 import { buildExportScript } from './exportScript';
 import { buildMobileNav, buildHeroSection, buildMainContent, buildSiteHeader, isHttp, type ExportRenderContext } from './exportSections';
 import { buildExportCss } from './exportStyles';
+import { buildLiveShaderHeroScript, isShaderHeroTemplate } from './exportShaderHero';
 import { buildCustomFontExport } from './fonts';
 import { buildOverlays } from './exportModals';
 import { buildSvgFaviconDataUrl } from './image';
@@ -16,6 +17,8 @@ export interface ExportOptions {
   slugs?: Map<string, string>;
   includeWorldSnapshot?: boolean;
   worldSnapshotDataUrl?: string | null;
+  includeLiveShaderHero?: boolean;
+  templateSlug?: string;
 }
 
 export function generateStandaloneHtml(data: PortfolioData, options: ExportOptions = {}): string {
@@ -58,9 +61,21 @@ export function generateStandaloneHtml(data: PortfolioData, options: ExportOptio
       : safeImageUrl(options.worldSnapshotDataUrl)
     : null;
 
+  const liveShaderHero = Boolean(options.includeLiveShaderHero && isShaderHeroTemplate(options.templateSlug));
+  const shaderScript = liveShaderHero && options.templateSlug
+    ? buildLiveShaderHeroScript({ slug: options.templateSlug, bg: tokens.bg, accent })
+    : '';
+
   const customFontExport = buildCustomFontExport(data.customFonts, bundle ? 'bundle' : 'single');
 
-  const ctx: ExportRenderContext = { data, bundle, slugFor, accent, worldSnapshotSrc: safeWorldSnapshot };
+  const ctx: ExportRenderContext = {
+    data,
+    bundle,
+    slugFor,
+    accent,
+    worldSnapshotSrc: safeWorldSnapshot,
+    liveShaderHero,
+  };
 
   const exportProjects = data.projects.map((p) => {
     const rawVideo = safeUrl(p.videoUrl);
@@ -166,6 +181,7 @@ ${buildOverlays(ctx)}
 
   <script>
 ${script}
+${shaderScript ? `\n${shaderScript}` : ''}
   </script>
 </body>
 </html>`;

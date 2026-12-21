@@ -1323,6 +1323,63 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
           </section>
         )}
 
+        {/* Writing & Notes */}
+        {!(data.hiddenSections ?? []).includes('notes') && (data.notes ?? []).length > 0 && (
+          <section id="tpl-notes" className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-16">
+            <div className="reveal border-t pt-8 sm:pt-10" style={{ borderColor: palette.border }}>
+              <div className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
+                <div className={isMobile ? '' : 'md:col-span-3'}>
+                  <h3 className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: typography.display, fontWeight: 400 }}>
+                    Writing &amp; notes
+                  </h3>
+                </div>
+                <div className={`divide-y ${isMobile ? '' : 'md:col-span-9'}`} style={{ borderColor: palette.border }}>
+                  {(data.notes ?? []).map((note) => {
+                    const href = safeUrl(note.url || '');
+                    return (
+                      <article key={note.id} className="py-5 first:pt-0" style={{ borderColor: palette.border }}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4 className="text-xl leading-snug" style={{ fontFamily: typography.display, fontWeight: 400 }}>
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 underline decoration-1 underline-offset-4 hover:opacity-75"
+                                style={{ color: palette.text }}
+                              >
+                                {note.title}
+                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              note.title
+                            )}
+                          </h4>
+                          {note.date && (
+                            <span className="text-[11px]" style={{ color: palette.muted, fontFamily: typography.mono }}>
+                              {note.date}
+                            </span>
+                          )}
+                        </div>
+                        {note.summary && (
+                          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed" style={{ color: palette.muted }}>
+                            {note.summary}
+                          </p>
+                        )}
+                        {note.tags && note.tags.trim() && (
+                          <p className="mt-2 text-[11px]" style={{ color: palette.muted, fontFamily: typography.mono }}>
+                            {note.tags}
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Contact Footer */}
         <footer id="tpl-contact" className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-16">
           <div className="reveal border-t pt-8 sm:pt-10" style={{ borderColor: palette.border }}>

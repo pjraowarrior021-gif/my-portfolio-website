@@ -9,6 +9,8 @@ interface DeployModalProps {
   onDownloadHtml: () => void;
   includeWorldSnapshot?: boolean;
   onToggleWorldSnapshot?: (next: boolean) => void;
+  includeLiveShaderHero?: boolean;
+  onToggleLiveShaderHero?: (next: boolean) => void;
   buildHtml?: () => string;
   triggerRef?: React.RefObject<HTMLElement | null>;
 }
@@ -23,6 +25,8 @@ export const DeployModal: React.FC<DeployModalProps> = ({
   onDownloadHtml,
   includeWorldSnapshot = false,
   onToggleWorldSnapshot,
+  includeLiveShaderHero = false,
+  onToggleLiveShaderHero,
   buildHtml,
   triggerRef,
 }) => {
@@ -153,16 +157,31 @@ export const DeployModal: React.FC<DeployModalProps> = ({
             </button>
           </div>
 
-          {onToggleWorldSnapshot && (
-            <label className="flex cursor-pointer items-center gap-2 py-2 text-[11px] text-ink-soft">
-              <input
-                type="checkbox"
-                checked={includeWorldSnapshot}
-                onChange={(e) => onToggleWorldSnapshot(e.target.checked)}
-                className="h-3.5 w-3.5 accent-accent"
-              />
-              <span>Include 3D snapshot</span>
-            </label>
+          {(onToggleWorldSnapshot || onToggleLiveShaderHero) && (
+            <div className="flex flex-wrap items-center gap-4 py-2">
+              {onToggleWorldSnapshot && (
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={includeWorldSnapshot}
+                    onChange={(e) => onToggleWorldSnapshot(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-accent"
+                  />
+                  <span>3D snapshot</span>
+                </label>
+              )}
+              {onToggleLiveShaderHero && (
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={includeLiveShaderHero}
+                    onChange={(e) => onToggleLiveShaderHero(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-accent"
+                  />
+                  <span>Live shader hero</span>
+                </label>
+              )}
+            </div>
           )}
         </div>
 

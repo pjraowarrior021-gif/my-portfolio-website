@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { compressImageFile } from '../utils/image';
 import type {
+  CaseStudyLayoutStyle,
+  NoteItem,
   PortfolioData,
   PortfolioSectionId,
   ProjectItem,
@@ -1168,6 +1170,27 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                             placeholder="https://.../poster.jpg"
                           />
                         </div>
+                        <div>
+                          <label className={labelClass}>Case study layout rhythm</label>
+                          <select
+                            className={inputClass}
+                            value={proj.layoutStyle ?? 'editorial-split'}
+                            onChange={(e) => setProjectField({ layoutStyle: e.target.value as CaseStudyLayoutStyle })}
+                          >
+                            <option value="editorial-split">Editorial split</option>
+                            <option value="full-bleed-hero">Full-bleed hero</option>
+                            <option value="gallery-grid">Gallery grid</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className={labelClass}>Live demo embed URL (optional HTTPS)</label>
+                          <input
+                            className={inputClass}
+                            value={proj.demoEmbedUrl ?? ''}
+                            onChange={(e) => setProjectField({ demoEmbedUrl: e.target.value })}
+                            placeholder="https://codepen.io/... or https://stackblitz.com/..."
+                          />
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 gap-3">
@@ -2163,6 +2186,102 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
               </div>
             </div>
 
+            {/* Writing & Notes */}
+            <div className="space-y-4 border-t border-line pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className={sectionTitleClass}>Writing &amp; notes</h3>
+                  <p className="mt-1 text-xs text-muted">
+                    Optional short notes, essays, or release write-ups.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next: NoteItem = {
+                      id: uid('note'),
+                      title: '',
+                      date: '',
+                      summary: '',
+                      url: '',
+                      tags: '',
+                    };
+                    onChange({ ...data, notes: [...(data.notes ?? []), next] });
+                  }}
+                  className={sheetActionClass}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add note
+                </button>
+              </div>
+              {(data.notes ?? []).length > 0 && (
+                <div className="space-y-3">
+                  {(data.notes ?? []).map((note) => {
+                    const updateNote = (patch: Partial<NoteItem>) => {
+                      onChange({
+                        ...data,
+                        notes: (data.notes ?? []).map((n) => (n.id === note.id ? { ...n, ...patch } : n)),
+                      });
+                    };
+                    return (
+                      <div key={note.id} className="space-y-2 rounded-[2px] border border-line bg-surface p-3">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <input
+                            className={`${inputClass} sm:col-span-2`}
+                            value={note.title}
+                            onChange={(e) => updateNote({ title: e.target.value })}
+                            placeholder="Note title"
+                            aria-label="Note title"
+                          />
+                          <input
+                            className={inputClass}
+                            value={note.date}
+                            onChange={(e) => updateNote({ date: e.target.value })}
+                            placeholder="2026-04"
+                            aria-label="Note date"
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          className={inputClass}
+                          value={note.summary}
+                          onChange={(e) => updateNote({ summary: e.target.value })}
+                          placeholder="One or two lines summarizing the note…"
+                          aria-label="Note summary"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            className={`${inputClass} flex-1 min-w-[160px]`}
+                            value={note.url}
+                            onChange={(e) => updateNote({ url: e.target.value })}
+                            placeholder="https://..."
+                            aria-label="Note URL"
+                          />
+                          <input
+                            className={`${inputClass} flex-1 min-w-[120px]`}
+                            value={note.tags}
+                            onChange={(e) => updateNote({ tags: e.target.value })}
+                            placeholder="css, typography"
+                            aria-label="Note tags"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange({ ...data, notes: (data.notes ?? []).filter((n) => n.id !== note.id) })
+                            }
+                            aria-label="Delete note"
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] text-muted hover:bg-paper hover:text-accent"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Section Visibility Toggles */}
             <div className="space-y-4 border-t border-line pt-6">
               <div>
@@ -2182,6 +2301,7 @@ export const DataSheetEditor: React.FC<DataSheetEditorProps> = ({
                     { id: 'education', label: 'Education' },
                     { id: 'certifications', label: 'Certifications' },
                     { id: 'testimonials', label: 'Testimonials' },
+                    { id: 'notes', label: 'Writing & notes' },
                   ] as { id: PortfolioSectionId; label: string }[]
                 ).map((sec) => {
                   const isHidden = (data.hiddenSections ?? []).includes(sec.id);

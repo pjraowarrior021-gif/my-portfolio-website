@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github, X } from 'lucide-react';
 import type { PortfolioData, ProjectItem } from '../types/portfolio';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-import { safeImageUrl, safeUrl } from '../utils/sanitize';
+import { safeDemoEmbedUrl, safeImageUrl, safeUrl } from '../utils/sanitize';
 
 export interface CaseStudyTheme {
   overlayBg: string;
@@ -88,6 +88,8 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
   const liveUrl = safeUrl(project.liveUrl);
   const repoUrl = safeUrl(project.repoUrl);
   const coverUrl = safeImageUrl(project.imageUrl);
+  const demoEmbedUrl = safeDemoEmbedUrl(project.demoEmbedUrl);
+  const layoutStyle = project.layoutStyle || 'editorial-split';
   const rawVideo = safeUrl(project.videoUrl);
   const videoUrl = isHttpUrl(rawVideo) ? rawVideo : null;
   const videoPoster = safeImageUrl(project.videoPosterUrl);
@@ -153,7 +155,12 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
         </div>
       </div>
 
-      <div ref={dialogRef} className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14">
+      <div
+        ref={dialogRef}
+        className={`mx-auto px-5 pb-24 pt-10 sm:px-8 sm:pt-14 ${
+          layoutStyle === 'full-bleed-hero' ? 'max-w-5xl' : 'max-w-4xl'
+        }`}
+      >
         <p
           className="mb-4 text-xs"
           style={{ color: theme.accent, fontFamily: theme.monoFont }}
@@ -216,9 +223,37 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({
           <img
             src={coverUrl}
             alt={project.imageAlt?.trim() || project.title || 'Project cover'}
-            className="mb-10 aspect-video w-full rounded-[2px] border object-cover"
+            className={
+              layoutStyle === 'full-bleed-hero'
+                ? 'mb-10 aspect-[16/8] w-full rounded-none border-y object-cover'
+                : layoutStyle === 'gallery-grid'
+                  ? 'mb-10 aspect-[4/3] max-h-[420px] w-full rounded-[2px] border object-cover'
+                  : 'mb-10 aspect-video w-full rounded-[2px] border object-cover'
+            }
             style={{ borderColor: theme.border, backgroundColor: theme.surface }}
           />
+        )}
+
+        {demoEmbedUrl && (
+          <section className="mb-10 border-t pt-6" style={{ borderColor: theme.border }}>
+            <h3 className="mb-3 text-xl" style={{ fontFamily: theme.displayFont, fontWeight: 400 }}>
+              Interactive demo
+            </h3>
+            <div
+              className="relative aspect-video w-full overflow-hidden rounded-[2px] border"
+              style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+            >
+              <iframe
+                src={demoEmbedUrl}
+                title={`${project.title || 'Project'} live demo`}
+                loading="lazy"
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                referrerPolicy="no-referrer"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
+          </section>
         )}
 
         {metrics.length > 0 && (

@@ -103,3 +103,46 @@ export function safeFilename(raw: string | undefined | null, fallback = 'file'):
     .slice(0, 48);
   return cleaned || fallback;
 }
+
+const ALLOWED_EMBED_HOSTS = new Set([
+  'codepen.io',
+  'www.codepen.io',
+  'stackblitz.com',
+  'codesandbox.io',
+  'www.youtube.com',
+  'youtube.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+  'vimeo.com',
+]);
+
+/**
+ * Validate a live demo embed URL against an explicit HTTPS host allowlist.
+ * Returns null for non-HTTPS, malformed, or unlisted origins.
+ */
+export function safeDemoEmbedUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (!ALLOWED_EMBED_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sanitize a CSS view-transition-name identifier.
+ */
+export function safeTransitionName(raw: string): string {
+  const clean = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return clean || 'item';
+}

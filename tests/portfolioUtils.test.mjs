@@ -10,20 +10,27 @@ const { generateStandaloneHtml } = require('../.test-dist/utils/exportHtml.js');
 const { generateSiteBundle } = require('../.test-dist/utils/exportBundle.js');
 const {
   assignProjectSlugs,
+  buildCaseStudyPage,
   buildJsonLd,
   buildRobots,
   buildSitemap,
   slugify,
 } = require('../.test-dist/utils/exportSeo.js');
+const {
+  isShaderHeroTemplate,
+  buildLiveShaderHeroScript,
+} = require('../.test-dist/utils/exportShaderHero.js');
 const { crc32, createZip } = require('../.test-dist/utils/zip.js');
 const { buildSvgFaviconDataUrl } = require('../.test-dist/utils/image.js');
 const { parseResume } = require('../.test-dist/utils/parseResume.js');
 const {
   escapeHtml,
   safeAccentColor,
+  safeDemoEmbedUrl,
   safeFilename,
   safeFontFamilyName,
   safeImageUrl,
+  safeTransitionName,
   safeUrl,
   safeWoff2DataUrl,
 } = require('../.test-dist/utils/sanitize.js');
@@ -526,5 +533,110 @@ describe('BYO-token direct publish (mocked fetch)', () => {
     );
     assert.equal(errRes.ok, false);
     assert.equal(errRes.error, 'Authentication error');
+  });
+});
+
+describe('Awwwards export & craft upgrades', () => {
+  it('enforces strict https allowlist for live demo embeds and sanitizes transition names', () => {
+    assert.equal(
+      safeDemoEmbedUrl('https://codepen.io/team/codepen/embed/preview/abc'),
+      'https://codepen.io/team/codepen/embed/preview/abc'
+    );
+    assert.equal(
+      safeDemoEmbedUrl('https://stackblitz.com/edit/vite-react?embed=1'),
+      'https://stackblitz.com/edit/vite-react?embed=1'
+    );
+    assert.equal(
+      safeDemoEmbedUrl('https://www.youtube.com/embed/dQw4w9WgXcQ'),
+      'https://www.youtube.com/embed/dQw4w9WgXcQ'
+    );
+    assert.equal(safeDemoEmbedUrl('http://codepen.io/team/pen'), null);
+    assert.equal(safeDemoEmbedUrl('https://evil.example.com/embed'), null);
+    assert.equal(safeDemoEmbedUrl('javascript:alert(1)'), null);
+    assert.equal(safeTransitionName('project-My App!-title'), 'project-my-app-title');
+  });
+
+  it('renders distinct layoutStyle classes and sandboxed demo embeds in case study pages', () => {
+    for (const style of ['editorial-split', 'full-bleed-hero', 'gallery-grid']) {
+      const project = {
+        ...SAMPLE_PORTFOLIO.projects[0],
+        layoutStyle: style,
+        demoEmbedUrl: 'https://codesandbox.io/embed/test-123',
+      };
+      const html = buildCaseStudyPage(SAMPLE_PORTFOLIO, project, { slug: 'sample-proj' });
+      assert.ok(html.includes(`layout-${style}`), `expected layout-${style}`);
+      assert.ok(html.includes('@view-transition'), 'expected @view-transition rule');
+      assert.ok(html.includes('view-transition-name:project-sample-proj-title'));
+      assert.ok(html.includes('sandbox="allow-scripts allow-same-origin allow-presentation"'));
+      assert.ok(html.includes('referrerpolicy="no-referrer"'));
+      assert.ok(html.includes('loading="lazy"'));
+    }
+
+    const blockedProject = {
+      ...SAMPLE_PORTFOLIO.projects[0],
+      demoEmbedUrl: 'https://untrusted.example/widget',
+    };
+    const blockedHtml = buildCaseStudyPage(SAMPLE_PORTFOLIO, blockedProject, { slug: 'blocked' });
+    assert.equal(blockedHtml.includes('<iframe'), false);
+  });
+
+  it('emits View Transition hooks, Writing & notes section, and respects hiddenSections', () => {
+    const withNotes = {
+      ...SAMPLE_PORTFOLIO,
+      notes: [
+        {
+          id: 'n1',
+          title: 'Designing calm interfaces',
+          date: '2026-02',
+          summary: 'Notes on restraint and motion.',
+          url: 'https://example.com/calm',
+          tags: 'design, motion',
+        },
+      ],
+    };
+    const html = generateStandaloneHtml(withNotes, {
+      mode: 'bundle',
+      slugs: assignProjectSlugs(withNotes.projects),
+    });
+    assert.ok(html.includes('@view-transition'));
+    assert.ok(html.includes('view-transition-name:project-'));
+    assert.ok(html.includes('id="notes"'));
+    assert.ok(html.includes('Designing calm interfaces'));
+    assert.ok(html.includes('id="cmdPalette"'));
+    assert.ok(html.includes('@media (hover: hover) and (pointer: fine)'));
+
+    const hiddenHtml = generateStandaloneHtml({
+      ...withNotes,
+      hiddenSections: ['notes'],
+    });
+    assert.equal(hiddenHtml.includes('id="notes"'), false);
+  });
+
+  it('emits optional vanilla GLSL shader hero only for shader templates with reduced-motion guard', () => {
+    assert.equal(isShaderHeroTemplate('simplex-ocean'), true);
+    assert.equal(isShaderHeroTemplate('aurora-field'), true);
+    assert.equal(isShaderHeroTemplate('broadsheet-ribbons'), false);
+
+    const script = buildLiveShaderHeroScript({
+      slug: 'simplex-ocean',
+      bg: '#0E1726',
+      accent: '#38BDF8',
+    });
+    assert.ok(script.includes('prefers-reduced-motion: reduce'));
+    assert.ok(script.includes('IntersectionObserver'));
+    assert.ok(script.includes("getContext('webgl'"));
+
+    const shaderHtml = generateStandaloneHtml(SAMPLE_PORTFOLIO, {
+      includeLiveShaderHero: true,
+      templateSlug: 'aurora-field',
+    });
+    assert.ok(shaderHtml.includes('id="liveShaderHero"'));
+    assert.ok(shaderHtml.includes('prefers-reduced-motion: reduce'));
+
+    const nonShaderHtml = generateStandaloneHtml(SAMPLE_PORTFOLIO, {
+      includeLiveShaderHero: true,
+      templateSlug: 'broadsheet-ribbons',
+    });
+    assert.equal(nonShaderHtml.includes('id="liveShaderHero"'), false);
   });
 });

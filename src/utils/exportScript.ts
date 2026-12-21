@@ -525,5 +525,110 @@ export function buildExportScript({
       targets.forEach((el) => io.observe(el));
     })();
 
+    (function initCmdPalette() {
+      const backdrop = document.getElementById('cmdPalette');
+      const input = document.getElementById('cmdInput');
+      const list = document.getElementById('cmdList');
+      const closeBtn = document.getElementById('cmdClose');
+      if (!backdrop || !input || !list) return;
+
+      const baseItems = [
+        { label: 'Top', group: 'Section', run: () => { window.location.hash = '#top'; } },
+        document.getElementById('work') ? { label: 'Selected work', group: 'Section', run: () => { window.location.hash = '#work'; } } : null,
+        document.getElementById('notes') ? { label: 'Writing & notes', group: 'Section', run: () => { window.location.hash = '#notes'; } } : null,
+        document.getElementById('skills') ? { label: 'Skills', group: 'Section', run: () => { window.location.hash = '#skills'; } } : null,
+        document.getElementById('experience') ? { label: 'Experience', group: 'Section', run: () => { window.location.hash = '#experience'; } } : null,
+        { label: 'Contact', group: 'Section', run: () => { window.location.hash = '#contact'; } },
+        { label: 'Save resume (PDF)', group: 'Action', run: () => { window.print(); } },
+        OWNER_EMAIL ? { label: 'Copy email address', group: 'Action', run: () => { try { navigator.clipboard.writeText(OWNER_EMAIL); } catch (e) {} } } : null,
+        { label: 'Toggle light / dark theme', group: 'Action', run: () => { document.getElementById('themeToggle')?.click(); } },
+      ].filter(Boolean);
+
+      const projectItems = PROJECTS.map((p, idx) => ({
+        label: p.title || 'Project',
+        group: 'Project',
+        run: () => {
+          if (BUNDLE_MODE) window.location.href = './projects/' + p.slug + '.html';
+          else openCaseStudy(idx, { push: true });
+        },
+      }));
+      const allItems = baseItems.concat(projectItems);
+      let filtered = allItems.slice();
+      let activeIdx = 0;
+
+      function render() {
+        list.innerHTML = '';
+        filtered.forEach((item, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cmd-item';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false');
+          const lbl = document.createElement('span');
+          lbl.textContent = item.label;
+          const grp = document.createElement('span');
+          grp.className = 'cmd-group';
+          grp.textContent = item.group;
+          btn.appendChild(lbl);
+          btn.appendChild(grp);
+          btn.addEventListener('click', () => { close(); item.run(); });
+          const li = document.createElement('li');
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+      }
+
+      function open() {
+        backdrop.classList.add('open');
+        backdrop.setAttribute('aria-hidden', 'false');
+        input.value = '';
+        filtered = allItems.slice();
+        activeIdx = 0;
+        render();
+        setTimeout(() => input.focus(), 10);
+      }
+
+      function close() {
+        backdrop.classList.remove('open');
+        backdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        filtered = q ? allItems.filter((it) => it.label.toLowerCase().includes(q) || it.group.toLowerCase().includes(q)) : allItems.slice();
+        activeIdx = 0;
+        render();
+      });
+
+      closeBtn?.addEventListener('click', close);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (backdrop.classList.contains('open')) close(); else open();
+          return;
+        }
+        if (!backdrop.classList.contains('open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key === 'ArrowDown' && filtered.length) {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % filtered.length;
+          render();
+        } else if (e.key === 'ArrowUp' && filtered.length) {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+          render();
+        } else if (e.key === 'Enter' && filtered[activeIdx]) {
+          e.preventDefault();
+          const chosen = filtered[activeIdx];
+          close();
+          chosen.run();
+        } else if (e.key === 'Tab') {
+          trapFocus(backdrop, e);
+        }
+      });
+    })();
+
     syncRouteFromLocation();`;
 }

@@ -270,6 +270,7 @@ export function App() {
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [deployOpen, setDeployOpen] = useState(false);
   const [includeWorldSnapshot, setIncludeWorldSnapshot] = useState(false);
+  const [includeLiveShaderHero, setIncludeLiveShaderHero] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -500,6 +501,8 @@ export function App() {
     return generateStandaloneHtml(data, {
       includeWorldSnapshot: Boolean(includeWorldSnapshot && worldSnapshotDataUrl),
       worldSnapshotDataUrl,
+      includeLiveShaderHero,
+      templateSlug: activeTemplateSlug,
     });
   };
 
@@ -521,6 +524,8 @@ export function App() {
     const bundle = await generateSiteBundle(data, {
       includeWorldSnapshot: Boolean(includeWorldSnapshot && worldSnapshotDataUrl),
       worldSnapshotDataUrl,
+      includeLiveShaderHero,
+      templateSlug: activeTemplateSlug,
     });
     downloadBlob(bundle.blob, bundle.filename);
   };
@@ -1317,6 +1322,8 @@ export function App() {
             onDownloadHtml={handleDownloadHtml}
             includeWorldSnapshot={includeWorldSnapshot}
             onToggleWorldSnapshot={setIncludeWorldSnapshot}
+            includeLiveShaderHero={includeLiveShaderHero}
+            onToggleLiveShaderHero={setIncludeLiveShaderHero}
             buildHtml={buildCurrentHtml}
           />
         )}

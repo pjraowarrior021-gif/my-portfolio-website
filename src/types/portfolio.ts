@@ -7,7 +7,19 @@ export type PortfolioSectionId =
   | 'experience'
   | 'education'
   | 'certifications'
-  | 'testimonials';
+  | 'testimonials'
+  | 'notes';
+
+export type CaseStudyLayoutStyle = 'editorial-split' | 'full-bleed-hero' | 'gallery-grid';
+
+export interface NoteItem {
+  id: string;
+  title: string;
+  date: string;
+  summary: string;
+  url: string;
+  tags: string;
+}
 
 export interface SeoSettings {
   title?: string;
@@ -57,6 +69,8 @@ export interface ProjectItem {
   gallery?: ProjectGalleryItem[];
   videoUrl?: string;
   videoPosterUrl?: string;
+  layoutStyle?: CaseStudyLayoutStyle;
+  demoEmbedUrl?: string;
 }
 
 export interface ExperienceItem {
@@ -165,6 +179,7 @@ export interface PortfolioData {
   certifications: CertificationItem[];
   clients?: ClientItem[];
   press?: PressItem[];
+  notes?: NoteItem[];
   analytics?: AnalyticsSettings;
   hiddenSections?: PortfolioSectionId[];
   seo?: SeoSettings;

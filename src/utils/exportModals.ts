@@ -56,5 +56,19 @@ export function buildOverlays(ctx: ExportRenderContext): string {
 </div>`
     : '';
 
-  return [projectModal, caseStudy, reelModal].filter(Boolean).join('\n\n');
+  const cmdPalette = `<div id="cmdPalette" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Quick jump palette" aria-hidden="true">
+  <div class="cmd-card">
+    <div class="cmd-head">
+      <input id="cmdInput" class="cmd-input" type="search" placeholder="Jump to section, project, or action…" aria-label="Quick jump search" autocomplete="off" />
+      <button id="cmdClose" type="button" class="icon-btn" aria-label="Close quick jump">${ICONS.x}</button>
+    </div>
+    <ul id="cmdList" class="cmd-list" role="listbox"></ul>
+    <div class="cmd-foot">
+      <span>↑↓ navigate · Enter run</span>
+      <span>Esc close</span>
+    </div>
+  </div>
+</div>`;
+
+  return [projectModal, caseStudy, reelModal, cmdPalette].filter(Boolean).join('\n\n');
 }
