@@ -625,6 +625,8 @@ describe('Awwwards export & craft upgrades', () => {
     assert.ok(script.includes('prefers-reduced-motion: reduce'));
     assert.ok(script.includes('IntersectionObserver'));
     assert.ok(script.includes("getContext('webgl'"));
+    assert.ok(script.includes('webglcontextlost'));
+    assert.ok(script.includes('if(reduced) renderFrame(start);'));
 
     const shaderHtml = generateStandaloneHtml(SAMPLE_PORTFOLIO, {
       includeLiveShaderHero: true,

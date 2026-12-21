@@ -78,22 +78,39 @@ export function buildLiveShaderHeroScript({ slug, bg, accent }: LiveShaderHeroOp
   var loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   var uR=gl.getUniformLocation(prog,'r'), uT=gl.getUniformLocation(prog,'t');
   host.insertBefore(canvas, host.firstChild);
-  function resize(){var w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);canvas.width=Math.min(w,640);canvas.height=Math.min(h,640);gl.viewport(0,0,canvas.width,canvas.height);}
-  resize();
-  var raf=0, active=true, start=performance.now();
-  function draw(now){
-    if(!active) return;
+  var raf=0, active=true, lost=false, start=performance.now();
+  function renderFrame(now){
+    if(lost) return;
     gl.uniform2f(uR,canvas.width,canvas.height);
     gl.uniform1f(uT,reduced?0:(now-start)/1000);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  function resize(){
+    if(lost) return;
+    var w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
+    canvas.width=Math.min(w,640);canvas.height=Math.min(h,640);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    if(reduced) renderFrame(start);
+  }
+  function draw(now){
+    if(!active||lost) return;
+    renderFrame(now);
     if(!reduced) raf=requestAnimationFrame(draw);
   }
-  draw(start);
+  canvas.addEventListener('webglcontextlost', function(e){
+    e.preventDefault();
+    lost=true;
+    active=false;
+    if(raf){cancelAnimationFrame(raf);raf=0;}
+  }, false);
+  resize();
+  if(!reduced) draw(start);
   if('IntersectionObserver' in window){
     new IntersectionObserver(function(es){
+      if(lost) return;
       var vis=es.some(function(e){return e.isIntersecting;});
       if(vis&&!active){active=true;draw(performance.now());}
-      else if(!vis){active=false;if(raf)cancelAnimationFrame(raf);}
+      else if(!vis){active=false;if(raf){cancelAnimationFrame(raf);raf=0;}}
     }).observe(host);
   }
   window.addEventListener('resize', resize, { passive: true });
