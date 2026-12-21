@@ -483,11 +483,8 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
               </div>
 
               {/* Dedicated 3D R3F Stage + Signature Interactive Control */}
-              <div className={`mx-auto w-full max-w-[360px] space-y-3 ${isMobile ? '' : '@4xl:col-span-5 @4xl:mx-0 @4xl:max-w-[380px] @4xl:justify-self-end'}`}>
-                <div
-                  className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] border"
-                  style={{ borderColor: palette.border, backgroundColor: palette.surface }}
-                >
+              <div className={`mx-auto w-full max-w-[300px] space-y-3 sm:max-w-[360px] ${isMobile ? '' : '@4xl:col-span-5 @4xl:mx-0 @4xl:max-w-[380px] @4xl:justify-self-end'}`}>
+                <div className="relative aspect-[4/5] w-full overflow-visible">
                   <SceneErrorBoundary
                     resetKey={template.slug}
                     accent={palette.accent}
