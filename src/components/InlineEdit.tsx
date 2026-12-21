@@ -128,7 +128,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
           setEditing(true);
         }
       }}
-      className={`cursor-text rounded-[2px] transition-shadow hover:outline hover:outline-1 hover:outline-dashed hover:outline-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-current ${className}`}
+      className={`cursor-text rounded-[2px] transition-colors hover:underline hover:decoration-current/35 hover:decoration-1 hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${className}`}
       style={style}
     >
       {value || placeholder}

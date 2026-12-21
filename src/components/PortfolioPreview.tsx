@@ -274,7 +274,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
           className="sticky top-0 z-20 border-b border-[var(--pv-line)] bg-[var(--pv-bg)]"
         >
           <div
-            className={`mx-auto flex max-w-5xl items-center justify-between gap-3 ${
+            className={`mx-auto flex max-w-[1440px] items-center justify-between gap-3 ${
               isMobile ? 'px-4 py-3' : 'px-5 py-3 sm:px-6'
             }`}
           >
@@ -327,7 +327,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
         </nav>
 
         <section id="preview-top" className="border-b border-[var(--pv-line)]">
-          <div className={`mx-auto max-w-5xl ${isMobile ? 'px-4 py-8' : 'px-5 py-12 sm:px-6 sm:py-16'}`}>
+          <div className={`mx-auto max-w-[1440px] ${isMobile ? 'px-4 py-8' : 'px-5 py-12 sm:px-6 sm:py-16'}`}>
             <div className={`grid grid-cols-1 items-center ${isMobile ? 'gap-6' : 'gap-8 lg:grid-cols-12'}`}>
               <div className={isMobile ? '' : 'lg:col-span-7 lg:pr-4'}>
                 {data.profile.availability && (
@@ -518,7 +518,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
         {data.profile.bio && (
           <section className="reveal border-b border-[var(--pv-line)]">
             <div
-              className={`mx-auto grid max-w-5xl grid-cols-1 gap-4 px-5 py-14 sm:px-6 sm:py-16 ${
+              className={`mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-5 py-14 sm:px-6 sm:py-16 ${
                 isMobile ? '' : 'md:grid-cols-12 md:gap-8'
               }`}
             >
@@ -541,7 +541,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
         {showProof && (
           <section id="proof" className="reveal border-b border-[var(--pv-line)]">
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-16">
               {clients.length > 0 && (
                 <div
                   className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
@@ -647,7 +647,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
         {showProjects && (
           <section id="work" className="reveal border-b border-[var(--pv-line)]">
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-16">
               <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                 <h3
                   className="text-3xl leading-none sm:text-4xl"
@@ -765,7 +765,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
         {showSkills && (
           <section id="skills" className="reveal border-b border-[var(--pv-line)]">
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-16">
               <div
                 className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
               >
@@ -805,7 +805,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
         {showExperienceBlock && (
           <section id="experience" className="reveal border-b border-[var(--pv-line)]">
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-16">
               <div
                 className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
               >
@@ -965,7 +965,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
 
         {showTestimonials && (
           <section className="reveal border-b border-[var(--pv-line)]">
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-16">
               <div
                 className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}
               >
@@ -1008,7 +1008,7 @@ export const PortfolioPreview: React.FC<PortfolioPreviewProps> = ({
           </section>
         )}
 
-        <footer id="contact" className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-20">
+        <footer id="contact" className="mx-auto max-w-[1440px] px-5 py-14 sm:px-6 sm:py-20">
           <div className="reveal border-t border-[var(--pv-line)] pt-8 sm:pt-10">
             <div
               className={`grid grid-cols-1 gap-10 ${isMobile ? '' : 'md:grid-cols-12 md:gap-12'}`}

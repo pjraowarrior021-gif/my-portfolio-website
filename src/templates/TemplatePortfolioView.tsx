@@ -263,7 +263,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
           className="sticky top-0 z-20 border-b"
           style={{ borderColor: palette.border, backgroundColor: palette.bg }}
         >
-          <div className={`mx-auto flex max-w-5xl items-center justify-between gap-3 ${isMobile ? 'px-4 py-3' : 'px-5 py-3 sm:px-6'}`}>
+          <div className={`mx-auto flex max-w-[1440px] items-center justify-between gap-4 ${isMobile ? 'px-4 py-3' : 'px-5 py-3 @2xl:px-8 @4xl:px-12'}`}>
             <a href="#tpl-top" className="flex min-w-0 items-center text-sm">
               <InlineText
                 value={displayName}
@@ -305,7 +305,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
 
         {/* Hero with Lazy-Loaded R3F 3D Scene (layout varies by category) */}
         <section id="tpl-top" className="border-b" style={{ borderColor: palette.border }}>
-          <div className={`mx-auto max-w-5xl ${isMobile ? 'px-4 py-8' : 'px-5 py-10 @2xl:px-6 @2xl:py-16'}`}>
+          <div className={`mx-auto max-w-[1440px] ${isMobile ? 'px-4 py-8' : 'px-5 py-8 @2xl:px-8 @2xl:py-10 @4xl:px-12 @4xl:py-12'}`}>
             {heroVariant === 'editorial' && (
               <div className="mb-8 border-b pb-8" style={{ borderColor: palette.border }}>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: palette.muted, fontFamily: typography.mono }}>
@@ -405,7 +405,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                     className={
                       isMobile
                         ? 'text-balance text-[2.25rem] leading-[1.06]'
-                        : 'text-balance text-[2.5rem] leading-[1.05] @2xl:text-[3.4rem] @4xl:text-[4rem]'
+                        : 'text-balance text-[2.5rem] leading-[1.04] @2xl:text-[3.4rem] @4xl:text-[4.25rem]'
                     }
                     style={{ fontFamily: typography.display, fontWeight: 400 }}
                   />
@@ -483,8 +483,8 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
               </div>
 
               {/* Dedicated 3D R3F Stage + Signature Interactive Control */}
-              <div className={`mx-auto w-full max-w-[300px] space-y-3 sm:max-w-[360px] ${isMobile ? '' : '@4xl:col-span-5 @4xl:mx-0 @4xl:max-w-[380px] @4xl:justify-self-end'}`}>
-                <div className="relative aspect-[4/5] w-full overflow-visible">
+              <div className={`mx-auto w-full max-w-[300px] space-y-2.5 sm:max-w-[350px] ${isMobile ? '' : '@4xl:col-span-5 @4xl:mx-0 @4xl:max-w-[400px] @4xl:justify-self-end'}`}>
+                <div className="relative aspect-[4/5] w-full max-h-[430px] overflow-visible">
                   <SceneErrorBoundary
                     resetKey={template.slug}
                     accent={palette.accent}
@@ -644,7 +644,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* About */}
         {data.profile.bio && (
           <section className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className={`mx-auto grid max-w-5xl grid-cols-1 gap-4 px-5 py-14 sm:px-6 sm:py-16 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
+            <div className={`mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
               <h3
                 className="text-sm md:col-span-3"
                 style={{ color: palette.muted, fontFamily: typography.mono }}
@@ -665,7 +665,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* Clients & Press Proof */}
         {showProof && (
           <section id="tpl-proof" className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14">
               {clients.length > 0 && (
                 <div className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
                   <div className={isMobile ? '' : 'md:col-span-3'}>
@@ -760,7 +760,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* Projects */}
         {data.projects.length > 0 && (
           <section id="tpl-work" className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14">
               <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                 <h3 className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: typography.display, fontWeight: 400 }}>
                   Selected work
@@ -954,7 +954,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* Skills */}
         {data.skills.length > 0 && (
           <section id="tpl-skills" className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14">
               <div className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
                 <div className={isMobile ? '' : 'md:col-span-3'}>
                   <h3 className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: typography.display, fontWeight: 400 }}>
@@ -1008,7 +1008,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* Experience, Education, Certifications */}
         {(data.experience.length > 0 || data.education.length > 0 || data.certifications.length > 0) && (
           <section id="tpl-experience" className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14">
               <div className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
                 <div className={isMobile ? '' : 'md:col-span-3'}>
                   <h3 className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: typography.display, fontWeight: 400 }}>
@@ -1217,7 +1217,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         {/* Testimonials */}
         {data.testimonials.length > 0 && (
           <section className="reveal border-b" style={{ borderColor: palette.border }}>
-            <div className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-14">
               <div className={`grid grid-cols-1 gap-6 ${isMobile ? '' : 'md:grid-cols-12 md:gap-8'}`}>
                 <div className={isMobile ? '' : 'md:col-span-3'}>
                   <h3 className="text-3xl leading-none sm:text-4xl" style={{ fontFamily: typography.display, fontWeight: 400 }}>
@@ -1294,7 +1294,7 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
         )}
 
         {/* Contact Footer */}
-        <footer id="tpl-contact" className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-20">
+        <footer id="tpl-contact" className="mx-auto max-w-[1440px] px-5 py-12 @2xl:px-8 @4xl:px-12 sm:py-16">
           <div className="reveal border-t pt-8 sm:pt-10" style={{ borderColor: palette.border }}>
             <div className={`grid grid-cols-1 gap-10 ${isMobile ? '' : 'md:grid-cols-12 md:gap-12'}`}>
               <div className={isMobile ? '' : 'md:col-span-5'}>
