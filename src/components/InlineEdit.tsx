@@ -128,7 +128,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
           setEditing(true);
         }
       }}
-      className={`cursor-text rounded-[2px] transition-colors hover:underline hover:decoration-current/35 hover:decoration-1 hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${className}`}
+      className={`touch-manipulation cursor-text rounded-[2px] transition-colors hover:underline hover:decoration-current/35 hover:decoration-1 hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${className}`}
       style={style}
     >
       {value || placeholder}
@@ -141,6 +141,7 @@ interface InlineImageTriggerProps {
   label: string;
   className?: string;
   style?: React.CSSProperties;
+  children?: React.ReactNode;
 }
 
 export const InlineImageTrigger: React.FC<InlineImageTriggerProps> = ({
@@ -148,23 +149,48 @@ export const InlineImageTrigger: React.FC<InlineImageTriggerProps> = ({
   label,
   className = '',
   style,
+  children,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   return (
     <>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          inputRef.current?.click();
-        }}
-        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[4px] border bg-transparent px-2.5 py-1 text-[11px] font-medium transition-[transform,opacity] hover:opacity-80 active:scale-[0.98] ${className}`}
-        style={style}
-        title="Click to upload or replace image"
-      >
-        <Camera className="h-3 w-3" aria-hidden="true" />
-        <span>{label}</span>
-      </button>
+      {children ? (
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={label}
+          title="Click or tap to replace image"
+          onClick={(e) => {
+            e.stopPropagation();
+            inputRef.current?.click();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              inputRef.current?.click();
+            }
+          }}
+          className={`touch-manipulation cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${className}`}
+          style={style}
+        >
+          {children}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            inputRef.current?.click();
+          }}
+          className={`inline-flex min-h-[34px] touch-manipulation cursor-pointer items-center gap-1.5 rounded-[4px] border bg-transparent px-2.5 py-1 text-[11px] font-medium transition-[transform,opacity] hover:opacity-80 active:scale-[0.98] ${className}`}
+          style={style}
+          title="Click to upload or replace image"
+        >
+          <Camera className="h-3 w-3" aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+      )}
       <input
         ref={inputRef}
         type="file"

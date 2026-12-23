@@ -874,34 +874,51 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                       </div>
 
                       {coverUrl && (
-                        <div className="relative mt-4 overflow-hidden rounded-[1px] border" style={{ borderColor: palette.border }}>
-                          <img
-                            src={coverUrl}
-                            alt={project.imageAlt?.trim() || project.title || 'Project preview'}
-                            loading="lazy"
-                            decoding="async"
-                            className="aspect-[16/10] w-full object-cover"
-                          />
-                          {onUpdateData && (
-                            <InlineImageTrigger
-                              label="Change cover"
-                              onSelectImage={(imageUrl) =>
-                                onUpdateData({
-                                  ...data,
-                                  projects: data.projects.map((p) =>
-                                    p.id === project.id ? { ...p, imageUrl } : p
-                                  ),
-                                })
-                              }
-                              className="absolute right-2 top-2"
+                        onUpdateData ? (
+                          <InlineImageTrigger
+                            label={`Replace cover image for ${project.title || 'project'}`}
+                            onSelectImage={(imageUrl) =>
+                              onUpdateData({
+                                ...data,
+                                projects: data.projects.map((p) =>
+                                  p.id === project.id ? { ...p, imageUrl } : p
+                                ),
+                              })
+                            }
+                            className="group relative mt-4 block overflow-hidden rounded-[2px] border"
+                            style={{ borderColor: palette.border }}
+                          >
+                            <img
+                              src={coverUrl}
+                              alt={project.imageAlt?.trim() || project.title || 'Project preview'}
+                              loading="lazy"
+                              decoding="async"
+                              className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                            />
+                            <span
+                              className="pointer-events-none absolute right-2 top-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium opacity-85 transition-opacity group-hover:opacity-100"
                               style={{
                                 borderColor: palette.border,
                                 backgroundColor: `${palette.bg}E6`,
                                 color: palette.text,
                               }}
+                              aria-hidden="true"
+                            >
+                              <Camera className="h-3 w-3" />
+                              Change cover
+                            </span>
+                          </InlineImageTrigger>
+                        ) : (
+                          <div className="relative mt-4 overflow-hidden rounded-[2px] border" style={{ borderColor: palette.border }}>
+                            <img
+                              src={coverUrl}
+                              alt={project.imageAlt?.trim() || project.title || 'Project preview'}
+                              loading="lazy"
+                              decoding="async"
+                              className="aspect-[16/10] w-full object-cover"
                             />
-                          )}
-                        </div>
+                          </div>
+                        )
                       )}
 
                       <div className={coverUrl ? 'mt-4' : 'mt-6'}>
@@ -959,18 +976,27 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                             style={{ color: palette.accent }}
                           />
                         )}
-                        {project.tech.trim() && (
-                          <p
+                        {(project.tech.trim() || onUpdateData) && (
+                          <div
                             className="mt-4 border-t pt-3 text-[11px] leading-relaxed"
                             style={{ borderColor: palette.border, color: palette.muted, fontFamily: typography.mono }}
                           >
-                            {project.tech
-                              .split(',')
-                              .map((t) => t.trim())
-                              .filter(Boolean)
-                              .slice(0, 5)
-                              .join(', ')}
-                          </p>
+                            <InlineText
+                              value={project.tech}
+                              placeholder="Add stack (e.g. React, TypeScript)"
+                              onSave={
+                                onUpdateData
+                                  ? (tech) =>
+                                      onUpdateData({
+                                        ...data,
+                                        projects: data.projects.map((p) =>
+                                          p.id === project.id ? { ...p, tech } : p
+                                        ),
+                                      })
+                                  : undefined
+                              }
+                            />
+                          </div>
                         )}
                       </div>
                     </article>
@@ -1020,13 +1046,27 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                           style={{ color: palette.accent, fontFamily: typography.mono }}
                         />
                       </div>
-                      <p className="text-sm leading-relaxed sm:col-span-8" style={{ color: palette.text }}>
-                        {group.items
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean)
-                          .join(', ')}
-                      </p>
+                      <div className="sm:col-span-8">
+                        <InlineText
+                          as="p"
+                          multiline
+                          value={group.items}
+                          placeholder="Add skills, comma-separated"
+                          onSave={
+                            onUpdateData
+                              ? (items) =>
+                                  onUpdateData({
+                                    ...data,
+                                    skills: data.skills.map((g) =>
+                                      g.id === group.id ? { ...g, items } : g
+                                    ),
+                                  })
+                              : undefined
+                          }
+                          className="text-sm leading-relaxed"
+                          style={{ color: palette.text }}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1096,7 +1136,21 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                                 {exp.location && (
                                   <>
                                     <span aria-hidden="true" style={{ color: palette.border }}>/</span>
-                                    <span style={{ color: palette.muted }}>{exp.location}</span>
+                                    <InlineText
+                                      value={exp.location}
+                                      onSave={
+                                        onUpdateData
+                                          ? (location) =>
+                                              onUpdateData({
+                                                ...data,
+                                                experience: data.experience.map((item) =>
+                                                  item.id === exp.id ? { ...item, location } : item
+                                                ),
+                                              })
+                                          : undefined
+                                      }
+                                      style={{ color: palette.muted }}
+                                    />
                                   </>
                                 )}
                               </p>
@@ -1122,12 +1176,30 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                             <ul className="mt-3 space-y-1.5 text-sm leading-relaxed" style={{ color: palette.muted }}>
                               {exp.highlights
                                 .split('\n')
-                                .map((l) => l.trim())
-                                .filter(Boolean)
-                                .map((l, i) => (
-                                  <li key={i} className="flex gap-2">
+                                .map((raw, rawIdx) => ({ text: raw.trim(), rawIdx }))
+                                .filter((entry) => Boolean(entry.text))
+                                .map((entry) => (
+                                  <li key={entry.rawIdx} className="flex gap-2">
                                     <span className="mt-[0.55rem] h-px w-2.5 shrink-0" style={{ backgroundColor: palette.border }} aria-hidden="true" />
-                                    <span>{l}</span>
+                                    <InlineText
+                                      value={entry.text}
+                                      onSave={
+                                        onUpdateData
+                                          ? (nextLine) => {
+                                              const lines = exp.highlights.split('\n');
+                                              lines[entry.rawIdx] = nextLine;
+                                              onUpdateData({
+                                                ...data,
+                                                experience: data.experience.map((item) =>
+                                                  item.id === exp.id
+                                                    ? { ...item, highlights: lines.join('\n') }
+                                                    : item
+                                                ),
+                                              });
+                                            }
+                                          : undefined
+                                      }
+                                    />
                                   </li>
                                 ))}
                             </ul>
@@ -1182,7 +1254,25 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                                         : undefined
                                     }
                                   />
-                                  {edu.period ? `, ${edu.period}` : ''}
+                                  {edu.period && (
+                                    <>
+                                      {', '}
+                                      <InlineText
+                                        value={edu.period}
+                                        onSave={
+                                          onUpdateData
+                                            ? (period) =>
+                                                onUpdateData({
+                                                  ...data,
+                                                  education: data.education.map((item) =>
+                                                    item.id === edu.id ? { ...item, period } : item
+                                                  ),
+                                                })
+                                            : undefined
+                                        }
+                                      />
+                                    </>
+                                  )}
                                 </p>
                               </div>
                             ))}
@@ -1229,7 +1319,25 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                                         : undefined
                                     }
                                   />
-                                  {cert.year ? `, ${cert.year}` : ''}
+                                  {cert.year && (
+                                    <>
+                                      {', '}
+                                      <InlineText
+                                        value={cert.year}
+                                        onSave={
+                                          onUpdateData
+                                            ? (year) =>
+                                                onUpdateData({
+                                                  ...data,
+                                                  certifications: data.certifications.map((item) =>
+                                                    item.id === cert.id ? { ...item, year } : item
+                                                  ),
+                                                })
+                                            : undefined
+                                        }
+                                      />
+                                    </>
+                                  )}
                                 </p>
                               </div>
                             ))}
@@ -1339,8 +1447,34 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                     return (
                       <article key={note.id} className="py-5 first:pt-0" style={{ borderColor: palette.border }}>
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h4 className="text-xl leading-snug" style={{ fontFamily: typography.display, fontWeight: 400 }}>
-                            {href ? (
+                          <h4 className="inline-flex items-center gap-1.5 text-xl leading-snug" style={{ fontFamily: typography.display, fontWeight: 400 }}>
+                            {onUpdateData ? (
+                              <>
+                                <InlineText
+                                  value={note.title}
+                                  onSave={(title) =>
+                                    onUpdateData({
+                                      ...data,
+                                      notes: (data.notes ?? []).map((item) =>
+                                        item.id === note.id ? { ...item, title } : item
+                                      ),
+                                    })
+                                  }
+                                />
+                                {href && (
+                                  <a
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open note: ${note.title}`}
+                                    className="inline-flex items-center hover:opacity-75"
+                                    style={{ color: palette.accent }}
+                                  >
+                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </a>
+                                )}
+                              </>
+                            ) : href ? (
                               <a
                                 href={href}
                                 target="_blank"
@@ -1355,21 +1489,65 @@ export const TemplatePortfolioView: React.FC<TemplatePortfolioViewProps> = ({
                               note.title
                             )}
                           </h4>
-                          {note.date && (
-                            <span className="text-[11px]" style={{ color: palette.muted, fontFamily: typography.mono }}>
-                              {note.date}
-                            </span>
+                          {(note.date || onUpdateData) && (
+                            <InlineText
+                              value={note.date || ''}
+                              placeholder="Date"
+                              onSave={
+                                onUpdateData
+                                  ? (date) =>
+                                      onUpdateData({
+                                        ...data,
+                                        notes: (data.notes ?? []).map((item) =>
+                                          item.id === note.id ? { ...item, date } : item
+                                        ),
+                                      })
+                                  : undefined
+                              }
+                              className="text-[11px]"
+                              style={{ color: palette.muted, fontFamily: typography.mono }}
+                            />
                           )}
                         </div>
-                        {note.summary && (
-                          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed" style={{ color: palette.muted }}>
-                            {note.summary}
-                          </p>
+                        {(note.summary || onUpdateData) && (
+                          <InlineText
+                            as="p"
+                            multiline
+                            value={note.summary || ''}
+                            placeholder="Add a short summary"
+                            onSave={
+                              onUpdateData
+                                ? (summary) =>
+                                    onUpdateData({
+                                      ...data,
+                                      notes: (data.notes ?? []).map((item) =>
+                                        item.id === note.id ? { ...item, summary } : item
+                                      ),
+                                    })
+                                : undefined
+                            }
+                            className="mt-2 max-w-[68ch] text-sm leading-relaxed"
+                            style={{ color: palette.muted }}
+                          />
                         )}
-                        {note.tags && note.tags.trim() && (
-                          <p className="mt-2 text-[11px]" style={{ color: palette.muted, fontFamily: typography.mono }}>
-                            {note.tags}
-                          </p>
+                        {((note.tags && note.tags.trim()) || onUpdateData) && (
+                          <div className="mt-2 text-[11px]" style={{ color: palette.muted, fontFamily: typography.mono }}>
+                            <InlineText
+                              value={note.tags || ''}
+                              placeholder="Add tags"
+                              onSave={
+                                onUpdateData
+                                  ? (tags) =>
+                                      onUpdateData({
+                                        ...data,
+                                        notes: (data.notes ?? []).map((item) =>
+                                          item.id === note.id ? { ...item, tags } : item
+                                        ),
+                                      })
+                                  : undefined
+                              }
+                            />
+                          </div>
                         )}
                       </article>
                     );
