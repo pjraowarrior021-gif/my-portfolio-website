@@ -24,9 +24,9 @@ export function buildExportCss({ accent, accentFg, tokens, isTerminal }: ExportS
   --text: ${tokens.text};
   --muted: ${tokens.muted};
   --subtle: ${tokens.subtle};
-  --font-sans: 'Instrument Sans', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: ${isTerminal ? "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : "'Instrument Serif', Georgia, 'Times New Roman', serif"};
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: ${isTerminal ? "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : "'Fraunces', Georgia, 'Times New Roman', serif"};
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: ${tokens.mode === 'dark' ? 'dark' : 'light'};
 }
 html[data-theme="light"] {
@@ -151,11 +151,12 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .role { margin: 0 0 1rem; font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
 .hero-title {
   margin: 0; max-width: 18ch;
-  font-family: var(--font-display); font-weight: 400;
-  font-size: clamp(2.25rem, 5.4vw, 4rem); line-height: 1.05; letter-spacing: -0.015em;
+  font-family: var(--font-display); font-weight: 500;
+  font-variation-settings: 'opsz' 72, 'SOFT' 45;
+  font-size: clamp(2.4rem, 5.6vw, 4.25rem); line-height: 1.03; letter-spacing: -0.028em;
   text-wrap: balance;
 }
-html[data-mono="true"] .hero-title { font-size: clamp(2rem, 4.4vw, 3.25rem); letter-spacing: -0.035em; }
+html[data-mono="true"] .hero-title { font-size: clamp(2rem, 4.4vw, 3.25rem); letter-spacing: -0.035em; font-variation-settings: normal; }
 html[data-mono="true"] .section-title,
 html[data-mono="true"] .project-title,
 html[data-mono="true"] .case-title,

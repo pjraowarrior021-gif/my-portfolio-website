@@ -140,6 +140,24 @@ const DEFAULT_QUICKSTART: QuickStartState = {
   },
 };
 
+const GUIDE_SEEN_KEY = 'folioforge_guide_seen_v1';
+
+function isFirstVisitGuide(): boolean {
+  try {
+    return localStorage.getItem(GUIDE_SEEN_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
+
+function markGuideSeen(): void {
+  try {
+    localStorage.setItem(GUIDE_SEEN_KEY, '1');
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
 function loadQuickStartState(): QuickStartState {
   try {
     const raw = localStorage.getItem(QUICKSTART_STORAGE_KEY);
@@ -274,7 +292,12 @@ export function App() {
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [isFirstVisit] = useState<boolean>(isFirstVisitGuide);
+  const [guideOpen, setGuideOpen] = useState<boolean>(isFirstVisitGuide);
+  const closeGuide = () => {
+    markGuideSeen();
+    setGuideOpen(false);
+  };
   const [tourOpen, setTourOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [renamingProfile, setRenamingProfile] = useState(false);
@@ -1388,10 +1411,32 @@ export function App() {
         {guideOpen && (
           <GuideModal
             open={guideOpen}
+            isFirstVisit={isFirstVisit}
+            initialName={data.profile.name}
+            initialRole={data.profile.role}
+            initialTheme={data.theme}
+            initialAccent={data.accentColor}
             triggerRef={guideTriggerRef}
-            onClose={() => setGuideOpen(false)}
+            onClose={closeGuide}
             onOpenTemplates={() => setSwitcherOpen(true)}
             onStartTour={() => setTourOpen(true)}
+            onOpenPaste={() => setPasteModalOpen(true)}
+            onSelectLayout={(mode) => setViewMode(mode)}
+            onApplyQuickSetup={(setup) => {
+              setData({
+                ...data,
+                theme: setup.theme,
+                accentColor: setup.accentColor,
+                profile: {
+                  ...data.profile,
+                  name: setup.name,
+                  role: setup.role,
+                },
+              });
+              markQuickStartStep('editSheet');
+              markQuickStartStep('customizeTheme');
+              setLiveAnnouncement(`Updated portfolio for ${setup.name}`);
+            }}
           />
         )}
 

@@ -10,7 +10,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Grid Lines',
     sceneVariant: 'atrium-monolith',
     palette: { bg: '#0E0F11', surface: '#17191D', text: '#F4F1EA', muted: '#B2ADA3', accent: '#D4A373', accentFg: '#0E0F11', border: '#2A2D34', isLight: false },
-    typography: { display: "'Cormorant Garamond', Georgia, serif", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500' },
+    typography: { display: "'Cormorant Garamond', Georgia, serif", body: "'Schibsted Grotesk', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Cormorant+Garamond:wght@600;700&family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500' },
   },
   {
     slug: 'pavilion-arch',
@@ -43,7 +43,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Top-Down Plan',
     sceneVariant: 'spiral-ziggurat',
     palette: { bg: '#0B1311', surface: '#121F1B', text: '#ECF4F1', muted: '#9DB7AE', accent: '#2DD4BF', accentFg: '#04201C', border: '#1E352F', isLight: false },
-    typography: { display: "'Syne', system-ui, sans-serif", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Syne:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Syne', system-ui, sans-serif", body: "'Schibsted Grotesk', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Syne:wght@600;700&family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'horizon-colonnade',
@@ -54,7 +54,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Tight Spacing',
     sceneVariant: 'horizon-colonnade',
     palette: { bg: '#F4F1EA', surface: '#FFFDF9', text: '#18181B', muted: '#52525B', accent: '#1D4ED8', accentFg: '#FFFFFF', border: '#DFD8CC', isLight: true },
-    typography: { display: "'Instrument Serif', Georgia, serif", body: "'DM Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Fraunces', Georgia, serif", body: "'DM Sans', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400' },
   },
 
   {
@@ -77,7 +77,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Refract',
     sceneVariant: 'folio-prism',
     palette: { bg: '#0A0A0C', surface: '#141418', text: '#F5F2EB', muted: '#A8A399', accent: '#F59E0B', accentFg: '#0A0A0C', border: '#26262E', isLight: false },
-    typography: { display: "'Libre Baskerville', Georgia, serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Libre Baskerville', Georgia, serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'type-extrusion',
@@ -88,7 +88,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Flat View',
     sceneVariant: 'type-extrusion',
     palette: { bg: '#111111', surface: '#1B1B1B', text: '#F3F3F3', muted: '#A3A3A3', accent: '#FB923C', accentFg: '#111111', border: '#2E2E2E', isLight: false },
-    typography: { display: "'Archivo Black', system-ui, sans-serif", body: "'Work Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Archivo+Black&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Archivo Black', system-ui, sans-serif", body: "'Work Sans', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Archivo+Black&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'folded-zine',
@@ -110,7 +110,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Side Light',
     sceneVariant: 'copperplate-press',
     palette: { bg: '#0E0B0A', surface: '#181311', text: '#F5EDE8', muted: '#B8A89F', accent: '#E09F7D', accentFg: '#0E0B0A', border: '#2D231F', isLight: false },
-    typography: { display: "'Cinzel', Georgia, serif", body: "'Manrope', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Cinzel:wght@600;700&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Cinzel', Georgia, serif", body: "'Manrope', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Cinzel:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400' },
   },
 
   {
@@ -122,7 +122,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Mesh / Solid',
     sceneVariant: 'simplex-ocean',
     palette: { bg: '#060D14', surface: '#0C1722', text: '#E6F1FA', muted: '#93B0C8', accent: '#38BDF8', accentFg: '#04121E', border: '#182B3D', isLight: false },
-    typography: { display: "'Outfit', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Outfit:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Outfit', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Outfit:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'aurora-field',
@@ -133,7 +133,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'More Drift',
     sceneVariant: 'aurora-field',
     palette: { bg: '#070E0D', surface: '#0E1918', text: '#EAF5F2', muted: '#95B5AD', accent: '#10B981', accentFg: '#031A12', border: '#1B2E2B', isLight: false },
-    typography: { display: "'Sora', system-ui, sans-serif", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Sora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Sora', system-ui, sans-serif", body: "'Schibsted Grotesk', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Sora:wght@600;700&family=Schibsted+Grotesk:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'attractor-swarm',
@@ -155,7 +155,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: '2x Frequency',
     sceneVariant: 'plasma-caustics',
     palette: { bg: '#0D0B12', surface: '#161320', text: '#F2EFF8', muted: '#ADA6C0', accent: '#F43F5E', accentFg: '#FFFFFF', border: '#292438', isLight: false },
-    typography: { display: "'Chakra Petch', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Chakra Petch', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'voronoi-crystal',
@@ -166,7 +166,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Sharp Facets',
     sceneVariant: 'voronoi-crystal',
     palette: { bg: '#090D10', surface: '#11181E', text: '#EBF2F7', muted: '#99ABB8', accent: '#22D3EE', accentFg: '#05151A', border: '#1E2A34', isLight: false },
-    typography: { display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
 
   {
@@ -178,7 +178,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Lamp On/Off',
     sceneVariant: 'midnight-desk',
     palette: { bg: '#0B0C10', surface: '#14161D', text: '#F0EFEA', muted: '#A9A8A2', accent: '#FBBF24', accentFg: '#0B0C10', border: '#262934', isLight: false },
-    typography: { display: "'Plus Jakarta Sans', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500' },
+    typography: { display: "'Schibsted Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Schibsted+Grotesk:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500' },
   },
   {
     slug: 'drafting-table',
@@ -222,7 +222,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Safelight',
     sceneVariant: 'darkroom-bench',
     palette: { bg: '#120A08', surface: '#1D110E', text: '#F8ECE8', muted: '#BF9E95', accent: '#FB7185', accentFg: '#120A08', border: '#331D18', isLight: false },
-    typography: { display: "'Syne', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Syne:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Syne', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Syne:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
 
   {
@@ -234,7 +234,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Explode Layers',
     sceneVariant: 'machined-chassis',
     palette: { bg: '#111214', surface: '#1A1C20', text: '#F1F2F4', muted: '#A3A8B2', accent: '#3B82F6', accentFg: '#FFFFFF', border: '#2B2E35', isLight: false },
-    typography: { display: "'Plus Jakarta Sans', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Schibsted Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Schibsted+Grotesk:wght@700;800&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'optical-lens',
@@ -256,7 +256,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Step Detent',
     sceneVariant: 'rotary-dial',
     palette: { bg: '#F1F1EF', surface: '#FFFFFF', text: '#161616', muted: '#555552', accent: '#DC2626', accentFg: '#FFFFFF', border: '#DCDCD8', isLight: true },
-    typography: { display: "'Space Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500' },
+    typography: { display: "'Space Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500' },
   },
   {
     slug: 'oled-handheld',
@@ -301,7 +301,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Raise',
     sceneVariant: 'void-obelisk',
     palette: { bg: '#08080A', surface: '#111114', text: '#F4F4F5', muted: '#A1A1AA', accent: '#D97706', accentFg: '#08080A', border: '#242429', isLight: false },
-    typography: { display: "'Instrument Serif', Georgia, serif", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Fraunces', Georgia, serif", body: "'Schibsted Grotesk', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Fraunces:opsz,wght@9..144,400..700&family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'grid-matrix',
@@ -312,7 +312,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Pulse Grid',
     sceneVariant: 'grid-matrix',
     palette: { bg: '#F4F4F0', surface: '#FFFFFF', text: '#111111', muted: '#525252', accent: '#E11D48', accentFg: '#FFFFFF', border: '#D4D4CE', isLight: true },
-    typography: { display: "'Syne', system-ui, sans-serif", body: "'Work Sans', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Syne:wght@700;800&family=Work+Sans:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Syne', system-ui, sans-serif", body: "'Work Sans', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Syne:wght@700;800&family=Work+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
 
   {
@@ -324,7 +324,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Pulse Burst',
     sceneVariant: 'neural-constellation',
     palette: { bg: '#070A0F', surface: '#0E141E', text: '#E8EEF7', muted: '#98A6BA', accent: '#34D399', accentFg: '#041A12', border: '#1C2636', isLight: false },
-    typography: { display: "'JetBrains Mono', monospace", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500' },
+    typography: { display: "'IBM Plex Mono', monospace", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500' },
   },
   {
     slug: 'orbital-telemetry',
@@ -346,7 +346,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Peak Relief',
     sceneVariant: 'voxel-terrain',
     palette: { bg: '#0A0D0C', surface: '#121816', text: '#ECF3F0', muted: '#9BB0A8', accent: '#2DD4BF', accentFg: '#04201C', border: '#1F2B27', isLight: false },
-    typography: { display: "'Space Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', monospace", googleFontsQuery: 'family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400' },
+    typography: { display: "'Space Grotesk', system-ui, sans-serif", body: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', monospace", googleFontsQuery: 'family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400' },
   },
   {
     slug: 'fiber-backbone',
@@ -357,7 +357,7 @@ export const TEMPLATE_CATALOG: TemplateMeta[] = [
     controlLabel: 'Fast Route',
     sceneVariant: 'fiber-backbone',
     palette: { bg: '#080A0D', surface: '#10141A', text: '#EAEFF5', muted: '#9AA4B2', accent: '#F59E0B', accentFg: '#080A0D', border: '#1F2630', isLight: false },
-    typography: { display: "'Fira Code', monospace", body: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'Fira Code', monospace", googleFontsQuery: 'family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600' },
+    typography: { display: "'Fira Code', monospace", body: "'Schibsted Grotesk', system-ui, sans-serif", mono: "'Fira Code', monospace", googleFontsQuery: 'family=Fira+Code:wght@500;700&family=Schibsted+Grotesk:wght@400;500;600' },
   },
 ];
 

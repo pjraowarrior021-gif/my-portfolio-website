@@ -31,16 +31,16 @@ export function openPrintableResume(data: PortfolioData): void {
     @page { size: A4; margin: 14mm 16mm; }
     * { box-sizing: border-box; }
     body {
-      font-family: 'Instrument Sans', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-family: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
       color: #1B1915; background: #fff; margin: 0; padding: 24px;
-      font-size: 10.5pt; line-height: 1.45; max-width: 800px; margin-inline: auto;
+      font-size: 10.5pt; line-height: 1.48; max-width: 800px; margin-inline: auto;
       -webkit-font-smoothing: antialiased;
     }
-    h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 22pt; margin: 0 0 2px; letter-spacing: -0.01em; line-height: 1.1; }
+    h1 { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-weight: 500; font-size: 24pt; margin: 0 0 2px; letter-spacing: -0.025em; line-height: 1.08; }
     .role { font-size: 10.5pt; font-weight: 500; color: #4A453B; margin: 0 0 6px; }
     .contact { font-size: 9pt; color: #5E574B; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
     h2 {
-      font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 12.5pt; line-height: 1.2;
+      font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-weight: 500; font-size: 13pt; line-height: 1.2;
       border-bottom: 1px solid #1B1915; padding-bottom: 3px; margin: 16px 0 8px;
     }
     .entry { margin-bottom: 10px; }

@@ -257,7 +257,7 @@ function sharedTokens(data: PortfolioData): {
 }
 
 const SEO_FONT_LINK =
-  'https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500;600&family=Schibsted+Grotesk:ital,wght@0,400..700;1,400..600&display=swap';
 
 export function build404Page(data: PortfolioData, siteUrl?: string): string {
   const t = sharedTokens(data);
@@ -280,9 +280,9 @@ export function build404Page(data: PortfolioData, siteUrl?: string): string {
     :root {
       --accent: ${t.accent}; --accent-fg: ${t.accentFg}; --bg: ${t.bg}; --surface: ${t.surface};
       --border: ${t.border}; --text: ${t.text}; --muted: ${t.muted};
-      --sans: 'Instrument Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --display: ${t.isMono ? "'JetBrains Mono', ui-monospace, monospace" : "'Instrument Serif', Georgia, 'Times New Roman', serif"};
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: 'Schibsted Grotesk', system-ui, -apple-system, sans-serif;
+      --display: ${t.isMono ? "'IBM Plex Mono', ui-monospace, monospace" : "'Fraunces', Georgia, 'Times New Roman', serif"};
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; padding: 1.5rem; -webkit-font-smoothing: antialiased; }
@@ -426,9 +426,9 @@ export function buildCaseStudyPage(data: PortfolioData, project: ProjectItem, op
     :root {
       --accent: ${t.accent}; --accent-fg: ${t.accentFg}; --bg: ${t.bg}; --surface: ${t.surface};
       --border: ${t.border}; --text: ${t.text}; --muted: ${t.muted};
-      --display: ${t.isMono ? "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : "'Instrument Serif', Georgia, 'Times New Roman', serif"};
-      --sans: 'Instrument Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --display: ${t.isMono ? "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : "'Fraunces', Georgia, 'Times New Roman', serif"};
+      --sans: 'Schibsted Grotesk', system-ui, -apple-system, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }

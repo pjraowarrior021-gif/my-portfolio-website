@@ -154,10 +154,10 @@ export function buildCustomFontExport(
 
     if (slot === 'display') {
       displayFamily = `'${family}'`;
-      rules.push(`:root { --font-display: '${family}', 'Instrument Serif', Georgia, serif; }`);
+      rules.push(`:root { --font-display: '${family}', 'Fraunces', Georgia, serif; }`);
     } else {
       bodyFamily = `'${family}'`;
-      rules.push(`:root { --font-sans: '${family}', 'Instrument Sans', system-ui, sans-serif; }`);
+      rules.push(`:root { --font-sans: '${family}', 'Schibsted Grotesk', system-ui, sans-serif; }`);
     }
   }
 
@@ -196,8 +196,8 @@ export async function applyStudioCustomFonts(customFonts: CustomFontsSettings | 
       root.style.setProperty(
         cssVar,
         slot === 'display'
-          ? `'${family}', "Instrument Serif", Georgia, serif`
-          : `'${family}', "Instrument Sans", system-ui, sans-serif`
+          ? `'${family}', "Fraunces", Georgia, serif`
+          : `'${family}', "Schibsted Grotesk", system-ui, sans-serif`
       );
     } catch {
       root.style.removeProperty(cssVar);

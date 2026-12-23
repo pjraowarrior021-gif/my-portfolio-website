@@ -57,9 +57,9 @@ export async function renderOgPng(data: PortfolioData, opts: OgImageOptions): Pr
   const accent = safeAccentColor(opts.accent ?? data.accentColor, '#B33A1B');
   const name = data.profile.name.trim() || 'Your Name';
   const role = data.profile.role.trim() || 'Portfolio';
-  const sans = '"Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-  const serif = '"Instrument Serif", Georgia, "Times New Roman", serif';
-  const mono = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+  const sans = '"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif';
+  const serif = '"Fraunces", Georgia, "Times New Roman", serif';
+  const mono = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
   ctx.fillStyle = tokens.bg;
   ctx.fillRect(0, 0, 1200, 630);
