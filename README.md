@@ -1,65 +1,60 @@
-# FolioForge 3D (`folioforge-studio`)
+<div align="center">
 
-A browser-based portfolio studio: fill in one structured data sheet, review the result through a classic preview or one of 32 WebGL templates, and export a self-contained HTML site, a multi-page ZIP bundle, or a printable resume PDF. Everything runs in the browser with no backend.
+<img src="docs/images/hero-banner.jpg" alt="FolioForge 3D: Datasheet-to-WebGL Portfolio Studio" width="100%" />
 
-## Stack & Versions
+# FolioForge 3D
 
-From `package.json` (`folioforge-studio` v1.0.0):
+**Browser-based 3D portfolio studio.** Fill one structured datasheet, preview with 32 WebGL templates, and export a self-contained HTML site, multi-page ZIP, or printable resume PDF. Zero backend required.
 
-- **React**: `^19.1.0` (`react`, `react-dom`)
-- **TypeScript**: `~5.8.3`
-- **Vite**: `^6.3.5` (`@vitejs/plugin-react` `^4.4.1`)
-- **Tailwind CSS**: `^4.1.4` (`@tailwindcss/vite` `^4.1.4`)
-- **React Three Fiber**: `@react-three/fiber` `^9.8.2`
-- **Three.js**: `^0.187.0` (`@types/three` `^0.187.0`)
-- **GSAP**: `^3.15.1` and **Lenis**: `^1.3.30`
-- **Icons**: `lucide-react` `^0.511.0`
-- **Rust WASM**: `#![no_std]` crate in `crates/folio-wasm` compiled to `public/folio_wasm.wasm`
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_FolioForge-B33A1B?style=for-the-badge&logo=githubpages&logoColor=white)](https://pjraowarrior021-gif.github.io/my-portfolio-website/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Rust WASM](https://img.shields.io/badge/Rust-WASM-DEA584?style=for-the-badge&logo=rust&logoColor=black)](crates/folio-wasm)
 
-## Scripts
+[**Live Demo**](https://pjraowarrior021-gif.github.io/my-portfolio-website/) · [Screenshots](#screenshots) · [Features](#features) · [Quick Start](#quick-start) · [Design Reference](DESIGN.md)
 
-- `npm run dev`: Start the Vite dev server
-- `npm run build`: Type-check and build production assets into `dist/`
-- `npm run preview`: Preview the built `dist/` bundle locally
-- `npm test`: Compile utility modules and run the Node unit test suite
-- `npm run verify:export`: Run Playwright export verification (`scripts/verify_export.py`)
-- `npm run backup:serve`: Serve `dist/` locally via `scripts/backup_server.mjs`
+</div>
 
-## Setup
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="42%"><a href="docs/images/desktop-hero.png"><img src="docs/images/desktop-hero.png" alt="FolioForge 3D hero view" width="100%" /></a><br /><p align="center"><sub><b>Hero</b>: live 3D canvas &amp; editorial type</sub></p></td>
+    <td width="42%"><a href="docs/images/desktop-preview.png"><img src="docs/images/desktop-preview.png" alt="FolioForge 3D preview" width="100%" /></a><br /><p align="center"><sub><b>Studio</b>: datasheet editor &amp; templates</sub></p></td>
+    <td width="16%"><a href="docs/images/mobile.png"><img src="docs/images/mobile.png" alt="FolioForge 3D mobile view" width="100%" /></a><br /><p align="center"><sub><b>Mobile</b></sub></p></td>
+  </tr>
+</table>
+
+## Features
+
+- **32 WebGL templates & classic preview:** Built with React Three Fiber, Three.js, GSAP, Lenis, and lazy-loaded 3D scenes with `webglcontextlost` recovery.
+- **One-tap inline editing:** Edit tech stack, cover images, skills, experience details, notes, and portrait uploads directly on desktop or mobile.
+- **Editorial typography & UX:** Fraunces, Schibsted Grotesk, and IBM Plex Mono paired with an interactive first-visit guide, `Cmd+K` command palette, view transitions, and case study layouts.
+- **Export & publish:** Self-contained HTML, shader hero export, 3D snapshot export, multi-page ZIP, resume PDF, and BYO-token publishing.
+- **Multi-host ready:** Preconfigured for GitHub Pages (`.github/workflows/backup-pages.yml`), Vercel (`vercel.json`), Netlify (`netlify.toml`), Railway (`railway.json`), and Cloudflare Pages.
+
+## Quick Start
 
 ```bash
 npm ci
-npm run dev
+npm run dev      # Start Vite dev server
+npm test         # Run Node unit tests
+npm run build    # Type-check & build to dist/
 ```
 
-## Hosting Configs
+**Additional checks:** `npm run verify:export`, `npm run backup:serve`, and `python scripts/audit_templates.py`.
 
-Four static hosting setups are included:
+## Project Layout
 
-- **Vercel**: `vercel.json` (SPA routing and security headers)
-- **Netlify**: `netlify.toml` (build command, publish dir, redirects, headers)
-- **Railway**: `railway.json` (build/start config with `backup:serve` health check)
-- **Cloudflare Pages**: Direct Upload supported from the Deploy modal (manual ZIP/HTML upload or optional BYO-token publish)
-
-GitHub Pages is also supported via `.github/workflows/backup-pages.yml` and the Deploy modal.
-
-## Folder Structure
-
-- `src/`: Application source (`App.tsx`, `components/`, `hooks/`, `templates/`, `data/`, `types/`, `utils/`)
-- `crates/folio-wasm/`: `#![no_std]` Rust WASM source (`src/lib.rs`)
-- `public/`: Static assets (`favicon.svg`, `folio_wasm.wasm`, `og.png`, `robots.txt`, `sitemap.xml`)
-- `scripts/`: Test runner, template audit, export verifier, and local backup server
-- `tests/`: Node unit tests (`portfolioUtils.test.mjs`)
-
-## Design Reference
-
-See [DESIGN.md](./DESIGN.md) for the warm paper palette (`#F4F0E8` paper, `#1B1915` ink, `#B33A1B` accent), Instrument Serif / Instrument Sans / JetBrains Mono typography, hairline rules, sentence-case UI copy, and motion rules.
-
-## Verification
-
-```bash
-npm test
-npm run build
-python scripts/audit_templates.py
-python scripts/verify_export.py
+```text
+src/                 React 19 UI, components, hooks, templates, data & utils
+crates/folio-wasm/   #![no_std] Rust WASM crate compiled to public/folio_wasm.wasm
+public/              Static assets, woff2 fonts, og.png, favicon, sitemap
+scripts/             Test runner, template audit, export verifier, backup server
+tests/               Node unit tests (portfolioUtils.test.mjs)
 ```
+
+See [DESIGN.md](DESIGN.md) for the paper-and-ink design system notes.
